@@ -47,7 +47,9 @@ function App() {
       if (cancelled) return
       setAuthChecked(true)
       if (email) {
-        const userData = { email }
+        let cached = null
+        try { cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') } catch { cached = null }
+        const userData = cached && cached.email === email ? { ...cached, email } : { email }
         setUser(userData)
         apiClient.setUser(userData)
         localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
@@ -90,6 +92,30 @@ function App() {
   useEffect(() => {
     apiClient.setUser(user)
   }, [user])
+
+  // Load name + profile photo from the server once per signed-in email (shared with the iPhone app).
+  const userEmail = user?.email
+  useEffect(() => {
+    if (!userEmail) return
+    let cancelled = false
+    apiClient.getProfile().then((profile) => {
+      if (cancelled || !profile) return
+      setUser((prev) => {
+        if (!prev || prev.email !== userEmail) return prev
+        const next = {
+          ...prev,
+          name: profile.name || prev.name || '',
+          country: profile.country || prev.country || undefined,
+          avatarKey: profile.avatarKey || null,
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+        return next
+      })
+    }).catch(() => {
+      // Non-blocking: the app works without a profile.
+    })
+    return () => { cancelled = true }
+  }, [userEmail])
 
   useEffect(() => {
     apiClient.setOnUnauthorized(handleLogout)

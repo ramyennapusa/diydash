@@ -77,6 +77,20 @@
   white-space: nowrap;
 }
 
+.user-menu-identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-menu-name {
+  font-weight: 600;
+  color: var(--diy-text-primary, #2c3e50);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .user-menu-divider {
   height: 1px;
   margin: 0.25rem 0;

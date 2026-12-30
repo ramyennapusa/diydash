@@ -2,8 +2,11 @@ import React, { useState, useEffect, useRef } from 'react'
 import '../styles/ProjectTasks.css'
 import '../styles/DemoHints.css'
 import apiClient from '../services/api'
+import Avatar from './Avatar'
 
-const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusUpdate, currentStatus, isShared = false, collaborators = [], isDemo = false }) => {
+const normalizeTaskTitle = (title) => (title || '').trim().toLowerCase().replace(/\s+/g, ' ')
+
+const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusUpdate, currentStatus, isShared = false, collaborators = [], isDemo = false, projectTitle = '', projectDescription = '' }) => {
   const [tasks, setTasks] = useState(initialTasks)
   const [loading, setLoading] = useState(() => !isDemo && !!projectId && initialTasks.length === 0)
   const [error, setError] = useState(null)
@@ -25,6 +28,13 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
   const [isSelectionMode, setIsSelectionMode] = useState(false)
   const [selectedTaskIds, setSelectedTaskIds] = useState(new Set())
   const [deletingSelected, setDeletingSelected] = useState(false)
+  const [showSuggestModal, setShowSuggestModal] = useState(false)
+  const [suggestions, setSuggestions] = useState([])
+  const [selectedSuggestions, setSelectedSuggestions] = useState(new Set())
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false)
+  const [suggestError, setSuggestError] = useState(null)
+  const [addingSuggestions, setAddingSuggestions] = useState(false)
+  const suggestRequestRef = useRef(0)
   const editorRef = useRef(null)
 
   // Return focus to the task input after each task is saved
@@ -179,6 +189,202 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
       }
     }
   }
+
+  // --- AI task suggestions (mirrors the iPhone app's "Suggest tasks" sheet) ---
+  const loadSuggestions = async () => {
+    const requestId = ++suggestRequestRef.current
+    setLoadingSuggestions(true)
+    setSuggestError(null)
+    try {
+      const result = await apiClient.generateTasks(projectTitle.trim(), (projectDescription || '').trim())
+      if (requestId !== suggestRequestRef.current) return
+      // Drop blanks, duplicates, and anything already in the task list
+      const existing = new Set(tasks.map(t => normalizeTaskTitle(t.title)))
+      const seen = new Set()
+      const fresh = (result?.tasks || [])
+        .map(t => (typeof t === 'string' ? t : t?.title || '').trim())
+        .filter(t => {
+          const key = normalizeTaskTitle(t)
+          if (!key || existing.has(key) || seen.has(key)) return false
+          seen.add(key)
+          return true
+        })
+      setSuggestions(fresh)
+      setSelectedSuggestions(new Set(fresh))
+    } catch (err) {
+      if (requestId !== suggestRequestRef.current) return
+      console.error('generateTasks error:', err)
+      setSuggestions([])
+      setSelectedSuggestions(new Set())
+      setSuggestError('Could not generate tasks. Please try again.')
+    } finally {
+      if (requestId === suggestRequestRef.current) setLoadingSuggestions(false)
+    }
+  }
+
+  const handleOpenSuggestModal = () => {
+    if (!projectTitle.trim() || isDemo) return
+    setSuggestions([])
+    setSelectedSuggestions(new Set())
+    setShowSuggestModal(true)
+    loadSuggestions()
+  }
+
+  const handleCloseSuggestModal = () => {
+    if (addingSuggestions) return
+    suggestRequestRef.current++ // ignore any in-flight response
+    setShowSuggestModal(false)
+    setLoadingSuggestions(false)
+    setSuggestError(null)
+  }
+
+  const handleToggleSuggestion = (title) => {
+    setSelectedSuggestions(prev => {
+      const next = new Set(prev)
+      if (next.has(title)) next.delete(title)
+      else next.add(title)
+      return next
+    })
+  }
+
+  const handleAddSuggestedTasks = async () => {
+    const titles = suggestions.filter(t => selectedSuggestions.has(t))
+    if (!projectId || titles.length === 0 || addingSuggestions) return
+
+    // Optimistic: show all selected tasks right away, in order, at the end of the list
+    const stamp = Date.now()
+    let nextOrder = tasks.reduce((max, t) => Math.max(max, t.order || 0), 0) + 1
+    const optimistic = titles.map((title, i) => ({
+      id: `temp-suggest-${stamp}-${i}`,
+      title,
+      description: '',
+      completed: false,
+      order: nextOrder++
+    }))
+    setTasks(prev => [...prev, ...optimistic].sort((a, b) => (a.order || 0) - (b.order || 0)))
+    setAddingSuggestions(true)
+    setShowSuggestModal(false)
+
+    // Create sequentially so the server keeps the same order
+    let failed = 0
+    for (const temp of optimistic) {
+      try {
+        const response = await apiClient.addTask(projectId, {
+          title: temp.title,
+          description: '',
+          completed: false,
+          order: temp.order
+        })
+        const created = response?.task
+        setTasks(prev => prev.map(t =>
+          t.id === temp.id
+            ? {
+                ...temp,
+                ...(created || {}),
+                id: created?.id || temp.id,
+                title: created?.title || temp.title,
+                order: created?.order != null ? created.order : temp.order
+              }
+            : t
+        ))
+      } catch (err) {
+        console.error('Failed to add suggested task:', err)
+        failed++
+        setTasks(prev => prev.filter(t => t.id !== temp.id))
+      }
+    }
+
+    setAddingSuggestions(false)
+    if (onUpdate) onUpdate(false)
+    if (failed > 0) {
+      alert(`${failed} of ${titles.length} suggested task${titles.length === 1 ? '' : 's'} could not be added. Please try again.`)
+    }
+  }
+
+  const canSuggest = !isDemo && !!projectId && !!projectTitle.trim()
+
+  const suggestButton = !isDemo && projectId ? (
+    <button
+      type="button"
+      className="tasks-suggest-btn"
+      onClick={handleOpenSuggestModal}
+      disabled={!canSuggest || addingSuggestions}
+      title={projectTitle.trim() ? 'Get AI task ideas for this project' : 'Add a project title to get suggestions'}
+    >
+      {addingSuggestions ? 'Adding tasks…' : '✨ Suggest tasks'}
+    </button>
+  ) : null
+
+  const suggestModal = showSuggestModal ? (
+    <div className="completion-modal-overlay" onClick={handleCloseSuggestModal}>
+      <div
+        className="completion-modal suggest-tasks-modal"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="suggest-tasks-title"
+      >
+        <h2 id="suggest-tasks-title" className="suggest-tasks-title">Suggest Tasks</h2>
+        {loadingSuggestions ? (
+          <div className="suggest-tasks-status">
+            <div className="loading-spinner"></div>
+            <p>Generating task ideas…</p>
+          </div>
+        ) : suggestError ? (
+          <div className="suggest-tasks-status">
+            <p className="suggest-tasks-error">{suggestError}</p>
+            <button type="button" className="tasks-suggest-btn" onClick={loadSuggestions}>
+              Try again
+            </button>
+          </div>
+        ) : suggestions.length === 0 ? (
+          <div className="suggest-tasks-status">
+            <p>No new task ideas — your list already covers the suggestions.</p>
+            <button type="button" className="tasks-suggest-btn" onClick={loadSuggestions}>
+              ↻ Regenerate
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className="suggest-tasks-subtitle">Suggested for “{projectTitle.trim()}”</p>
+            <div className="suggest-tasks-list">
+              {suggestions.map((title) => (
+                <label key={title} className="suggest-tasks-item">
+                  <input
+                    type="checkbox"
+                    checked={selectedSuggestions.has(title)}
+                    onChange={() => handleToggleSuggestion(title)}
+                  />
+                  <span>{title}</span>
+                </label>
+              ))}
+            </div>
+            <p className="suggest-tasks-hint">Uncheck any you don't want.</p>
+            <button type="button" className="suggest-tasks-regenerate" onClick={loadSuggestions}>
+              ↻ Regenerate
+            </button>
+          </>
+        )}
+        <div className="completion-modal-actions">
+          <button
+            type="button"
+            className="completion-button completion-button-primary"
+            onClick={handleAddSuggestedTasks}
+            disabled={loadingSuggestions || selectedSuggestions.size === 0}
+          >
+            {selectedSuggestions.size > 0 ? `Add (${selectedSuggestions.size})` : 'Add'}
+          </button>
+          <button
+            type="button"
+            className="completion-button completion-button-secondary"
+            onClick={handleCloseSuggestModal}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null
 
   const handleTaskToggle = async (taskId) => {
     if (!projectId) return
@@ -542,8 +748,10 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
             <span className="empty-icon">✅</span>
             <h3>No Tasks Yet</h3>
             <p>Create your first task to start tracking your project progress.</p>
+            {suggestButton && <div className="tasks-empty-suggest">{suggestButton}</div>}
           </div>
         </div>
+        {suggestModal}
 
         {/* Canvas Task Editor */}
         <div
@@ -633,9 +841,12 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
                 </button>
               </>
             ) : (
-              <button className="tasks-select-btn" onClick={handleEnterSelectionMode}>
-                Select
-              </button>
+              <>
+                {suggestButton}
+                <button className="tasks-select-btn" onClick={handleEnterSelectionMode}>
+                  Select
+                </button>
+              </>
             )}
           </div>
         )}
@@ -717,6 +928,8 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
           />
         </div>
       )}
+
+      {suggestModal}
 
       {/* Completion Celebration Modal */}
       {showCompletionModal && (
@@ -846,7 +1059,12 @@ const TaskItem = ({
   const assigneeLabel = task.assignee && collaborators.find(c => (c.email || '').toLowerCase() === (task.assignee || '').toLowerCase())
   const assigneeEmail = (task.assignee || '').trim()
   const hasAssignee = !!assigneeEmail
-  const assigneeInitial = hasAssignee ? assigneeEmail.charAt(0).toUpperCase() : ''
+  // Name + photo of the assignee (when they are on the project and have set them).
+  const assigneeName = (assigneeLabel?.name || '').trim()
+  const assigneeShort = assigneeLabel?.label === 'Me'
+    ? 'Me'
+    : (assigneeName.split(/\s+/)[0] || assigneeEmail.split('@')[0]).slice(0, 14)
+  const assigneeTitle = assigneeName ? `${assigneeName} (${assigneeEmail})` : assigneeEmail
 
   useEffect(() => {
     if (!assignDropdownOpen || !onAssignDropdownClose) return
@@ -964,14 +1182,19 @@ const TaskItem = ({
           )}
           <button
             type="button"
-            className="task-assign-button"
+            className={`task-assign-button${hasAssignee ? ' task-assign-button--assigned' : ''}`}
             onClick={isDemo ? undefined : (e) => { e.stopPropagation(); onAssignDropdownToggle(); }}
-            title={hasAssignee ? assigneeEmail : 'Assign to collaborator'}
-            aria-label={hasAssignee ? `Assigned to ${assigneeEmail}` : 'Assign to collaborator'}
+            title={hasAssignee ? assigneeTitle : 'Assign to collaborator'}
+            aria-label={hasAssignee ? `Assigned to ${assigneeTitle}` : 'Assign to collaborator'}
             aria-expanded={assignDropdownOpen}
             style={isDemo ? { cursor: 'default' } : undefined}
           >
-            {hasAssignee ? assigneeInitial : '👤'}
+            {hasAssignee ? (
+              <>
+                <Avatar name={assigneeName} email={assigneeEmail} avatarKey={assigneeLabel?.avatarKey} size={22} />
+                <span className="task-assign-name">{assigneeShort}</span>
+              </>
+            ) : '👤'}
           </button>
         </div>
       )}

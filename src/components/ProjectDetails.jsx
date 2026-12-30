@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import apiClient from '../services/api'
+import { readCachedRecentCollaborators } from '../services/projectsCache'
 import ResolvedImage from './ResolvedImage'
 import ProjectPictures from './ProjectPictures'
 import ProjectTasks from './ProjectTasks'
+import { PersonLabel } from './Avatar'
 import ProjectMaterials from './ProjectMaterials'
 import ProjectReferences from './ProjectReferences'
 import '../styles/ProjectDetails.css'
@@ -38,6 +40,7 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
   const [shareAdding, setShareAdding] = useState(false)
   const [shareRemoveLoading, setShareRemoveLoading] = useState(false)
   const [shareError, setShareError] = useState(null)
+  const [recentCollaborators, setRecentCollaborators] = useState([])
   const menuRef = useRef(null)
 
   const fetchProject = async (showLoading = true) => {
@@ -395,7 +398,32 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
     setShareError(null)
     setShareEmailFields([{ email: '', permission: 'view' }])
     fetchCollaborators()
+    if (!isDemo) loadRecentCollaborators()
   }
+
+  // Show cached suggestions immediately, then refresh from the server.
+  const loadRecentCollaborators = async () => {
+    setRecentCollaborators(readCachedRecentCollaborators())
+    try {
+      const res = await apiClient.getProjects(null)
+      if (Array.isArray(res.recentCollaborators)) setRecentCollaborators(res.recentCollaborators)
+    } catch {
+      // suggestions are optional; keep cached ones
+    }
+  }
+
+  // Exclude anyone already on (or invited to) this project, and the user themself.
+  const collaboratorSuggestions = (() => {
+    const exclude = new Set(
+      [
+        currentUserEmail,
+        project?.ownerEmail,
+        ...collaboratorsList.map(c => c.email),
+        ...pendingShareRequests.map(p => p.email)
+      ].filter(Boolean).map(e => e.toLowerCase())
+    )
+    return recentCollaborators.filter(e => !exclude.has(e.toLowerCase()))
+  })()
 
   const handleShareEmailChange = (index, value) => {
     setShareEmailFields(prev => prev.map((row, i) => (i === index ? { ...row, email: value } : row)))
@@ -807,6 +835,11 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
             )}
             {canManageCollaborators && (
               <form className="collaborators-add-form" onSubmit={handleAddCollaborator}>
+                <datalist id="recent-collaborators">
+                  {collaboratorSuggestions.map(email => (
+                    <option key={email} value={email} />
+                  ))}
+                </datalist>
                 <div className="collaborators-email-fields">
                   {shareEmailFields.map((row, index) => (
                     <div key={index} className="collaborators-email-row">
@@ -814,6 +847,8 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
                         type="text"
                         inputMode="email"
                         placeholder="Collaborator email"
+                        list="recent-collaborators"
+                        autoComplete="off"
                         value={row.email}
                         onChange={e => handleShareEmailChange(index, e.target.value)}
                         className="collaborators-email-input"
@@ -856,13 +891,27 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
               <ul>
                 {project.ownerEmail && (
                   <li key="owner" className="collaborators-list-item collaborators-list-item-owner">
-                    <span className="collaborators-email">{project.ownerEmail}</span>
+                    <span className="collaborators-email">
+                      <PersonLabel
+                        name={project.members?.[project.ownerEmail.toLowerCase()]?.name}
+                        email={project.ownerEmail}
+                        avatarKey={project.members?.[project.ownerEmail.toLowerCase()]?.avatarKey}
+                        isMe={project.ownerEmail.toLowerCase() === currentUserEmail}
+                      />
+                    </span>
                     <span className="collaborators-permission collaborators-permission-owner">Owner</span>
                   </li>
                 )}
                 {collaboratorsList.map(c => (
                   <li key={c.email} className="collaborators-list-item">
-                    <span className="collaborators-email">{c.email}</span>
+                    <span className="collaborators-email">
+                      <PersonLabel
+                        name={c.name}
+                        email={c.email}
+                        avatarKey={c.avatarKey}
+                        isMe={!!c.email && c.email.toLowerCase() === currentUserEmail}
+                      />
+                    </span>
                     <span className="collaborators-permission">{c.permission === 'edit' ? 'Full access' : 'View only'}</span>
                       {(project.role === 'owner' || (c.email && c.email.toLowerCase() === currentUserEmail)) && (
                         <button
@@ -887,7 +936,9 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
                   <ul>
                     {pendingShareRequests.map((p) => (
                       <li key={p.email} className="collaborators-list-item collaborators-list-item-pending">
-                        <span className="collaborators-email">{p.email}</span>
+                        <span className="collaborators-email">
+                          <PersonLabel name={p.name} email={p.email} avatarKey={p.avatarKey} />
+                        </span>
                         <span className="collaborators-permission">{p.permission === 'edit' ? 'Full access' : 'View only'}</span>
                         {project.role === 'owner' && (
                           <button
@@ -960,12 +1011,22 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
               currentStatus={project.status}
               isShared={collaboratorsList.length > 0}
               isDemo={isDemo}
+              projectTitle={project.title || ''}
+              projectDescription={project.description || ''}
               collaborators={[
-                ...(project.ownerEmail ? [{ email: project.ownerEmail, label: project.ownerEmail }] : []),
+                ...(project.ownerEmail ? [project.ownerEmail] : []),
                 ...(collaboratorsList || [])
-                  .filter(c => c.email && c.email.toLowerCase() !== (project.ownerEmail || '').toLowerCase())
-                  .map(c => ({ email: c.email, label: c.email }))
-              ]}
+                  .map(c => c.email)
+                  .filter(email => email && email.toLowerCase() !== (project.ownerEmail || '').toLowerCase())
+              ].map(email => {
+                // Name + photo come from the project's members map (or the collaborators list as a fallback).
+                const key = email.toLowerCase()
+                const fromList = (collaboratorsList || []).find(c => (c.email || '').toLowerCase() === key)
+                const name = project.members?.[key]?.name || fromList?.name || ''
+                const avatarKey = project.members?.[key]?.avatarKey || fromList?.avatarKey || null
+                const isMe = key === currentUserEmail
+                return { email, name, avatarKey, label: isMe ? 'Me' : (name ? `${name} (${email})` : email) }
+              })}
             />
           )}
           {activeTab === 'pictures' && (

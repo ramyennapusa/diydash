@@ -1,14 +1,14 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './UserMenu.css'
+import Avatar from './Avatar'
 
 function UserMenu({ user, onLogout }) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const navigate = useNavigate()
 
-  const displayName = user?.name?.trim() || user?.email || 'User'
-  const initial = (displayName.charAt(0) || 'U').toUpperCase()
+  const displayName = user?.name?.trim() || ''
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -47,15 +47,16 @@ function UserMenu({ user, onLogout }) {
         aria-haspopup="true"
         aria-label="User menu"
       >
-        <span className="user-menu-avatar" aria-hidden="true">
-          {initial}
-        </span>
+        <Avatar name={displayName} email={user?.email} avatarKey={user?.avatarKey} size={36} />
       </button>
       {open && (
         <div className="user-menu-dropdown" role="menu">
           <div className="user-menu-header">
-            <span className="user-menu-avatar user-menu-avatar--lg">{initial}</span>
-            <span className="user-menu-email">{user?.email || ''}</span>
+            <Avatar name={displayName} email={user?.email} avatarKey={user?.avatarKey} size={44} />
+            <span className="user-menu-identity">
+              {displayName && <span className="user-menu-name">{displayName}</span>}
+              <span className="user-menu-email">{user?.email || ''}</span>
+            </span>
           </div>
           <div className="user-menu-divider" />
           <button type="button" className="user-menu-item" role="menuitem" onClick={handleAccountClick}>

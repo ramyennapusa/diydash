@@ -274,3 +274,85 @@
     padding: 1.25rem 1rem;
   }
 }
+
+.account-photo {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.account-photo-button {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.account-photo-button:focus-visible {
+  outline: 2px solid var(--diy-primary, #b18458);
+  outline-offset: 3px;
+}
+
+.account-photo-button:disabled {
+  cursor: default;
+}
+
+.account-photo-busy {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.account-photo-busy::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: account-photo-spin 0.8s linear infinite;
+}
+
+@keyframes account-photo-spin {
+  to { transform: rotate(360deg); }
+}
+
+.account-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+}
+
+.account-photo-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--diy-primary, #b18458);
+  cursor: pointer;
+}
+
+.account-photo-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.account-photo-link--remove {
+  color: var(--diy-text-secondary, #5a6c7d);
+  font-weight: 500;
+}
+
+.account-photo-hint {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+  color: var(--diy-text-secondary, #5a6c7d);
+}

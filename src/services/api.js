@@ -157,6 +157,27 @@ class Draft2DoneAPI {
     return result;
   }
 
+  // Current user's profile (name, country, profile photo). Shared with the iPhone app.
+  async getProfile() {
+    const res = await this.request('/auth/account')
+    return res?.profile || null
+  }
+
+  // Update profile. Pass avatarData (base64 or data URL) to replace the photo, or removeAvatar: true to clear it.
+  async updateProfile({ name, country, avatarData, avatarContentType, removeAvatar } = {}) {
+    const body = {}
+    if (name !== undefined) body.name = name
+    if (country !== undefined) body.country = country
+    if (avatarData) {
+      body.avatarData = avatarData
+      body.avatarContentType = avatarContentType || 'image/jpeg'
+    } else if (removeAvatar) {
+      body.removeAvatar = true
+    }
+    const res = await this.request('/auth/account', { method: 'PUT', body: JSON.stringify(body) })
+    return res?.profile || null
+  }
+
   // Update project status
   async updateProjectStatus(id, status) {
     return this.updateProject(id, { status });

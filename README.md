@@ -1,13 +1,13 @@
 # Draft2Done Web App
 
-A React single-page application for managing DIY and home improvement projects. Plan tasks, upload photos and videos, track supplies, save reference links, and invite collaborators — all in one place.
+A React single-page application for managing DIY and home improvement projects. Plan tasks, upload photos, track supplies, save reference links, and invite collaborators — all in one place.
 
 Live at **[draft2done.co](https://draft2done.co)**
 
 ## Features
 
 ### Authentication
-- Sign-up with email + password, email verification via 4-digit code
+- Sign-up with email + password, email verification via 6-digit code
 - Sign-in, forgot password, change password, delete account
 - No-login demo mode with two sample projects
 
@@ -17,14 +17,13 @@ Live at **[draft2done.co](https://draft2done.co)**
 - Dashboard with project stats
 - Search, status filter, and sort
 
-### 5-tab project view
+### 4-tab project view
 
 | Tab | What it does |
 |---|---|
 | **Tasks** | Add, complete, reorder, assign, and delete tasks; multi-select delete |
 | **Pictures** | Upload and view project photos; AI shopping suggestions from photos |
-| **Videos** | Embed YouTube/Vimeo links or upload video files |
-| **Materials** | Shopping list — track supplies with quantity, size, link, purchase status; multi-select delete |
+| **Supplies** | Shopping list — track supplies with quantity, size, link, purchase status; multi-select delete |
 | **References** | Save links by source type (website, Instagram, Pinterest, YouTube, TikTok, etc.); multi-select delete |
 
 ### Collaboration
@@ -53,7 +52,7 @@ Live at **[draft2done.co](https://draft2done.co)**
 
 ### Prerequisites
 
-- Node.js 16+
+- Node.js 20+
 - npm
 
 ### Install dependencies
@@ -80,7 +79,7 @@ VITE_S3_MEDIA_BUCKET=prod-draft2done-media
 
 ```bash
 npm run dev
-# App available at http://localhost:5173
+# App available at http://localhost:3000
 ```
 
 ### Production build
@@ -116,10 +115,10 @@ draft2done-webapp/
 │   ├── components/          # All React components
 │   │   ├── Login.jsx        # Auth flow (sign-up, sign-in, forgot password)
 │   │   ├── ProjectsList.jsx # Projects list with search and filter
-│   │   ├── ProjectDetails.jsx  # 5-tab project view
+│   │   ├── ProjectDetails.jsx  # 4-tab project view
 │   │   ├── ProjectTasks.jsx
 │   │   ├── ProjectPictures.jsx
-│   │   ├── ProjectVideos.jsx
+│   │   ├── ProjectVideos.jsx    (exists but not integrated into the current UI)
 │   │   ├── ProjectMaterials.jsx
 │   │   ├── ProjectReferences.jsx
 │   │   ├── CreateProject.jsx
@@ -134,7 +133,8 @@ draft2done-webapp/
 │   │   └── s3Media.js       # S3 media access via Identity Pool
 │   ├── config/
 │   │   └── auth.js          # Cognito configuration
-│   └── main.jsx             # App entry point with React Router
+│   ├── App.jsx              # React Router routes and auth state
+│   └── main.jsx             # App entry point; Amplify configuration
 ├── public/
 ├── vite.config.js
 └── package.json
@@ -144,11 +144,11 @@ draft2done-webapp/
 
 | Route | Component | Auth required |
 |---|---|---|
-| `/` | `Login.jsx` | No |
+| `/` | `Login.jsx` (unauthenticated) / `ProjectsList.jsx` (authenticated) | No |
 | `/dashboard` | `Dashboard.jsx` | Yes |
 | `/project/:id` | `ProjectDetails.jsx` | Yes |
 | `/account` | `Account.jsx` | Yes |
-| `/invite` | `InviteLanding.jsx` | Yes |
+| `/invite` | `InviteLanding.jsx` | No (redirects to `/` immediately if no token or not signed in) |
 | `/demo` | `DemoLanding.jsx` | No |
 | `/demo/birthday` | Demo project (read-only) | No |
 | `/demo/patio` | Demo project (read-only) | No |

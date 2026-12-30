@@ -3,11 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import ProjectCard from './ProjectCard'
 import CreateProject from './CreateProject'
 import apiClient from '../services/api'
+import { PROJECTS_CACHE_KEY, PROJECTS_LOCAL_CACHE_KEY } from '../services/projectsCache'
 import './ProjectsList.css'
 
 const DEFAULT_PROJECT_IMAGE = '/draft2done-login-bg.png'
-const PROJECTS_CACHE_KEY = 'draft2done_projects_cache_v1'
-const PROJECTS_LOCAL_CACHE_KEY = 'draft2done_projects_cache_local_v1'
 const PROJECTS_CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
 function ProjectsList() {
@@ -169,6 +168,7 @@ function ProjectsList() {
       const response = await apiClient.getProjects(null)
       const nextProjects = response.projects || []
       const nextPending = response.pendingCollaborationRequests || []
+      const nextRecent = response.recentCollaborators || []
       setProjects(nextProjects)
       setPendingCollaborationRequests(nextPending)
       try {
@@ -177,6 +177,7 @@ function ProjectsList() {
           JSON.stringify({
             projects: nextProjects,
             pendingCollaborationRequests: nextPending,
+            recentCollaborators: nextRecent,
             cachedAt: Date.now()
           })
         )
@@ -185,6 +186,7 @@ function ProjectsList() {
           JSON.stringify({
             projects: nextProjects,
             pendingCollaborationRequests: nextPending,
+            recentCollaborators: nextRecent,
             cachedAt: Date.now()
           })
         )

@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import apiClient from '../services/api'
+import Avatar from './Avatar'
+import { fileToSquareJpeg } from '../utils/avatarImage'
 import { auth, isCognitoConfigured } from '../services/auth'
 import './Account.css'
 
@@ -219,24 +221,65 @@ function Account({ user, onProfileUpdate, onLogout }) {
   const [passwordSaving, setPasswordSaving] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [photoSaving, setPhotoSaving] = useState(false)
+  const fileInputRef = useRef(null)
 
+  // Only reset the fields when the saved values change (not when just the photo changes).
   useEffect(() => {
     setName(user?.name ?? '')
     setCountry(user?.country ?? '')
-  }, [user])
+  }, [user?.name, user?.country])
 
   const handleSaveProfile = async (e) => {
     e.preventDefault()
     setMessage({ type: '', text: '' })
     setSaving(true)
     try {
-      const updated = { ...user, name: name.trim(), country: country || undefined }
+      const profile = await apiClient.updateProfile({ name: name.trim(), country: country || '' })
+      const updated = {
+        ...user,
+        name: profile?.name ?? name.trim(),
+        country: profile?.country || undefined,
+        avatarKey: profile?.avatarKey ?? user?.avatarKey ?? null,
+      }
       onProfileUpdate?.(updated)
       setMessage({ type: 'success', text: 'Profile saved.' })
     } catch (err) {
       setMessage({ type: 'error', text: err.message || 'Failed to save.' })
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handlePhotoChosen = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setMessage({ type: '', text: '' })
+    setPhotoSaving(true)
+    try {
+      const dataUrl = await fileToSquareJpeg(file)
+      const profile = await apiClient.updateProfile({ avatarData: dataUrl, avatarContentType: 'image/jpeg' })
+      onProfileUpdate?.({ ...user, avatarKey: profile?.avatarKey ?? null })
+      setMessage({ type: 'success', text: 'Profile photo updated.' })
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message || 'Failed to upload photo.' })
+    } finally {
+      setPhotoSaving(false)
+    }
+  }
+
+  const handleRemovePhoto = async () => {
+    setMessage({ type: '', text: '' })
+    setPhotoSaving(true)
+    try {
+      await apiClient.updateProfile({ removeAvatar: true })
+      onProfileUpdate?.({ ...user, avatarKey: null })
+      setMessage({ type: 'success', text: 'Profile photo removed.' })
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message || 'Failed to remove photo.' })
+    } finally {
+      setPhotoSaving(false)
     }
   }
 
@@ -336,6 +379,41 @@ function Account({ user, onProfileUpdate, onLogout }) {
 
         <form onSubmit={handleSaveProfile} className="account-section">
           <h2 className="account-section-title">Profile</h2>
+          <div className="account-photo">
+            <button
+              type="button"
+              className="account-photo-button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={photoSaving}
+              aria-label={user?.avatarKey ? 'Change profile photo' : 'Add profile photo'}
+            >
+              <Avatar name={name || user?.name} email={user?.email} avatarKey={user?.avatarKey} size={88} />
+              {photoSaving && <span className="account-photo-busy" aria-hidden="true" />}
+            </button>
+            <div className="account-photo-actions">
+              <button
+                type="button"
+                className="account-photo-link"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={photoSaving}
+              >
+                {photoSaving ? 'Saving…' : user?.avatarKey ? 'Change photo' : 'Add photo'}
+              </button>
+              {user?.avatarKey && !photoSaving && (
+                <button type="button" className="account-photo-link account-photo-link--remove" onClick={handleRemovePhoto}>
+                  Remove
+                </button>
+              )}
+              <span className="account-photo-hint">JPEG, PNG or WebP. Shown to people you share projects with.</span>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoChosen}
+              hidden
+            />
+          </div>
           <div className="account-field">
             <label htmlFor="account-name">Name</label>
             <input
