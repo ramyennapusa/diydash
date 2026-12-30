@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import apiClient from '../services/api'
 import Avatar from './Avatar'
 import { fileToSquareJpeg } from '../utils/avatarImage'
@@ -217,7 +217,8 @@ function Account({ user, onProfileUpdate, onLogout }) {
   const [resetCodeSent, setResetCodeSent] = useState(false)
   const [showPasswordForm, setShowPasswordForm] = useState(false)
   const [message, setMessage] = useState({ type: '', text: '' })
-  const [saving, setSaving] = useState(false)
+  // Auto-save status for name/country: 'idle' | 'saving' | 'saved' | { error }
+  const [saveState, setSaveState] = useState('idle')
   const [passwordSaving, setPasswordSaving] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -230,25 +231,60 @@ function Account({ user, onProfileUpdate, onLogout }) {
     setCountry(user?.country ?? '')
   }, [user?.name, user?.country])
 
-  const handleSaveProfile = async (e) => {
-    e.preventDefault()
-    setMessage({ type: '', text: '' })
-    setSaving(true)
-    try {
-      const profile = await apiClient.updateProfile({ name: name.trim(), country: country || '' })
-      const updated = {
-        ...user,
-        name: profile?.name ?? name.trim(),
-        country: profile?.country || undefined,
-        avatarKey: profile?.avatarKey ?? user?.avatarKey ?? null,
-      }
-      onProfileUpdate?.(updated)
-      setMessage({ type: 'success', text: 'Profile saved.' })
-    } catch (err) {
-      setMessage({ type: 'error', text: err.message || 'Failed to save.' })
-    } finally {
-      setSaving(false)
+  // --- Auto-save (no Save button): name saves on Enter / leaving the field / leaving the page,
+  // country saves when picked. Refs hold the latest values so the unmount save sees them.
+  const latest = useRef({ name, country, user, onProfileUpdate })
+  latest.current = { name, country, user, onProfileUpdate }
+  const savingRef = useRef(false)
+  const resaveRef = useRef(false)
+  const savedTimerRef = useRef(null)
+
+  const saveIfChanged = useCallback(async (overrides = {}) => {
+    const { user: u, onProfileUpdate: update } = latest.current
+    const nextName = (overrides.name ?? latest.current.name).trim()
+    const nextCountry = overrides.country ?? latest.current.country ?? ''
+    if (!u?.email) return
+    if (nextName === (u.name ?? '') && nextCountry === (u.country ?? '')) return
+    if (savingRef.current) {
+      resaveRef.current = true
+      return
     }
+    savingRef.current = true
+    clearTimeout(savedTimerRef.current)
+    setSaveState('saving')
+    try {
+      const profile = await apiClient.updateProfile({ name: nextName, country: nextCountry })
+      const current = latest.current.user || u
+      update?.({
+        ...current,
+        name: profile?.name ?? nextName,
+        country: profile?.country || undefined,
+        avatarKey: profile?.avatarKey ?? current?.avatarKey ?? null,
+      })
+      setSaveState('saved')
+      savedTimerRef.current = setTimeout(() => setSaveState((s) => (s === 'saved' ? 'idle' : s)), 2000)
+    } catch (err) {
+      // Keep what the user typed; they can try again.
+      resaveRef.current = false
+      setSaveState({ error: err.message || 'Failed to save.' })
+    } finally {
+      savingRef.current = false
+    }
+    if (resaveRef.current) {
+      resaveRef.current = false
+      saveIfChanged()
+    }
+  }, [])
+
+  // Leaving the page saves anything not yet saved.
+  useEffect(() => () => {
+    clearTimeout(savedTimerRef.current)
+    saveIfChanged()
+  }, [saveIfChanged])
+
+  const handleProfileSubmit = (e) => {
+    e.preventDefault()
+    saveIfChanged()
   }
 
   const handlePhotoChosen = async (e) => {
@@ -377,7 +413,7 @@ function Account({ user, onProfileUpdate, onLogout }) {
           </div>
         )}
 
-        <form onSubmit={handleSaveProfile} className="account-section">
+        <form onSubmit={handleProfileSubmit} className="account-section">
           <h2 className="account-section-title">Profile</h2>
           <div className="account-photo">
             <button
@@ -421,6 +457,7 @@ function Account({ user, onProfileUpdate, onLogout }) {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              onBlur={() => saveIfChanged()}
               placeholder="Your name"
               className="account-input"
               autoComplete="name"
@@ -530,7 +567,10 @@ function Account({ user, onProfileUpdate, onLogout }) {
             <select
               id="account-country"
               value={country}
-              onChange={(e) => setCountry(e.target.value)}
+              onChange={(e) => {
+                setCountry(e.target.value)
+                saveIfChanged({ country: e.target.value })
+              }}
               className="account-input account-select"
             >
               {COUNTRY_OPTIONS.map((opt) => (
@@ -540,9 +580,19 @@ function Account({ user, onProfileUpdate, onLogout }) {
               ))}
             </select>
           </div>
-          <button type="submit" className="account-submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save profile'}
-          </button>
+          <p className="account-autosave" aria-live="polite">
+            {saveState === 'saving' && 'Saving…'}
+            {saveState === 'saved' && <span className="account-autosave--saved">✓ Saved</span>}
+            {saveState === 'idle' && 'Changes save automatically.'}
+            {typeof saveState === 'object' && (
+              <span className="account-autosave--error">
+                Couldn&apos;t save: {saveState.error}{' '}
+                <button type="button" className="account-photo-link" onClick={() => saveIfChanged()}>
+                  Try again
+                </button>
+              </span>
+            )}
+          </p>
         </form>
 
         <section className="account-section account-section--danger" aria-label="Delete account">

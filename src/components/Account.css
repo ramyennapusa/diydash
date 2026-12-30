@@ -356,3 +356,19 @@
   font-size: 0.8125rem;
   color: var(--diy-text-secondary, #5a6c7d);
 }
+
+.account-autosave {
+  margin: 0.25rem 0 0;
+  min-height: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--diy-text-muted, #7f8c8d);
+}
+
+.account-autosave--saved {
+  color: #1e7b3d;
+  font-weight: 600;
+}
+
+.account-autosave--error {
+  color: #c0392b;
+}
