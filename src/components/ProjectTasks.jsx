@@ -1085,14 +1085,10 @@ const TaskItem = ({
   const assignees = getTaskAssignees(task).map(email => {
     const collaborator = collaborators.find(c => (c.email || '').toLowerCase() === email.toLowerCase())
     const name = (collaborator?.name || '').trim()
-    const short = collaborator?.label === 'Me'
-      ? 'Me'
-      : (name.split(/\s+/)[0] || email.split('@')[0]).slice(0, 14)
-    return { email, name, short, avatarKey: collaborator?.avatarKey, title: name ? `${name} (${email})` : email }
+    return { email, name, avatarKey: collaborator?.avatarKey, title: name ? `${name} (${email})` : email }
   })
   const hasAssignee = assignees.length > 0
   const isAssigned = (email) => assignees.some(a => a.email.toLowerCase() === (email || '').toLowerCase())
-  const assigneeShort = assignees.length > 1 ? `${assignees[0].short} +${assignees.length - 1}` : assignees[0]?.short
   const assigneeTitle = assignees.map(a => a.title).join(', ')
   // Keep people who were assigned but are no longer collaborators, so they can still be removed.
   const assignOptions = [
@@ -1230,14 +1226,15 @@ const TaskItem = ({
             style={isDemo ? { cursor: 'default' } : undefined}
           >
             {hasAssignee ? (
-              <>
-                <span className="task-assign-avatars">
-                  {assignees.slice(0, 3).map(a => (
-                    <Avatar key={a.email} name={a.name} email={a.email} avatarKey={a.avatarKey} size={22} />
-                  ))}
-                </span>
-                <span className="task-assign-name">{assigneeShort}</span>
-              </>
+              // Photos (or initials) only, up to three; names show in the dropdown and on hover.
+              <span className="task-assign-avatars">
+                {assignees.slice(0, 3).map(a => (
+                  <Avatar key={a.email} name={a.name} email={a.email} avatarKey={a.avatarKey} size={24} />
+                ))}
+                {assignees.length > 3 && (
+                  <span className="task-assign-more">+{assignees.length - 3}</span>
+                )}
+              </span>
             ) : '👤'}
           </button>
         </div>

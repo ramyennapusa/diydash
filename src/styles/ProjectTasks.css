@@ -1514,17 +1514,35 @@
   box-shadow: none;
 }
 
-/* Assigned: photo + first name in a pill */
+/* Assigned: just the overlapping photos/initials, no pill or name */
 .task-assign-button.task-assign-button--assigned {
   width: auto;
-  height: 26px;
-  gap: 0.3rem;
-  padding: 0 0.55rem 0 2px;
+  height: auto;
+  padding: 0;
+  border: none;
   border-radius: 999px;
-  background: #f7f1e8;
+  background: none;
+}
+
+.task-assign-button.task-assign-button--assigned:hover,
+.task-assign-button.task-assign-button--assigned[aria-expanded="true"] {
+  background: none;
+  box-shadow: 0 0 0 2px #b18458;
+}
+
+.task-assign-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: #f5f0e8;
+  box-shadow: 0 0 0 1.5px #fff;
   color: #374151;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.65rem;
+  font-weight: 600;
 }
 
 .task-assign-avatars {
@@ -1534,7 +1552,7 @@
 
 /* Overlap stacked photos, each with a ring so they stay distinct */
 .task-assign-avatars .d2d-avatar {
-  box-shadow: 0 0 0 1.5px #f7f1e8;
+  box-shadow: 0 0 0 1.5px #fff;
 }
 
 .task-assign-avatars .d2d-avatar + .d2d-avatar {
@@ -1559,9 +1577,3 @@
   font-weight: 500;
 }
 
-.task-assign-name {
-  max-width: 7rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
