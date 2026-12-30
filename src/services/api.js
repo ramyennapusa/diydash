@@ -345,8 +345,19 @@ class Draft2DoneAPI {
   // Delete picture from project
   async deletePicture(projectId, pictureId) {
     const project = await this.getProject(projectId);
-    const pictures = (project.pictures || []).filter(pic => pic.id !== pictureId);
+    // likedBy is computed by the server; don't write copies of it back.
+    const pictures = (project.pictures || [])
+      .filter(pic => pic.id !== pictureId)
+      .map(({ likedBy, ...rest }) => rest); // eslint-disable-line no-unused-vars
     return this.updateProject(projectId, { pictures });
+  }
+
+  // Like / unlike a picture. Returns { pictureId, likedBy: [emails] }.
+  async setPictureLike(projectId, pictureId, liked) {
+    return this.request(`/projects/${projectId}/pictures/${encodeURIComponent(pictureId)}/like`, {
+      method: 'POST',
+      body: JSON.stringify({ liked: !!liked }),
+    });
   }
 
   // Collaborators: list, add, remove (permission: 'view' | 'edit')

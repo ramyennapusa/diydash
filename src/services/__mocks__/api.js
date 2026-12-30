@@ -62,6 +62,7 @@ export default {
   getTasks: jest.fn().mockResolvedValue([]),
   toggleTask: jest.fn().mockResolvedValue({}),
   addPicture: jest.fn().mockResolvedValue({}),
+  setPictureLike: jest.fn().mockResolvedValue({ likedBy: [] }),
   addVideo: jest.fn().mockResolvedValue({}),
   addMaterial: jest.fn().mockResolvedValue({}),
   toggleMaterialPurchased: jest.fn().mockResolvedValue({}),

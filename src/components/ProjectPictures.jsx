@@ -3,9 +3,18 @@ import '../styles/ProjectPictures.css'
 import apiClient from '../services/api'
 import { fileToUploadJpeg } from '../utils/avatarImage'
 import ResolvedImage from './ResolvedImage'
+import Avatar, { PersonLabel } from './Avatar'
 import { getS3ObjectUrl, isS3MediaConfigured } from '../services/s3Media'
 
-const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, isParentLoading = false }) => {
+const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, isParentLoading = false, currentUserEmail = '', memberEmails = [], members = {} }) => {
+  const me = String(currentUserEmail || '').trim().toLowerCase()
+  // Likes changed in this session, by picture id, until the next project refresh brings the server's copy.
+  const [likeOverrides, setLikeOverrides] = useState({})
+  const [likeFilter, setLikeFilter] = useState('all') // 'all' | 'everyone' | email
+  const [likesInFlight, setLikesInFlight] = useState(() => new Set())
+  const [showLikers, setShowLikers] = useState(false)
+  const [lightboxPictures, setLightboxPictures] = useState([])
+  React.useEffect(() => { setLikeOverrides({}) }, [pictures])
   const [selectedImage, setSelectedImage] = useState(null)
   const [imageErrors, setImageErrors] = useState({})
   const [imageLoading, setImageLoading] = useState({})
@@ -30,7 +39,9 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
     previews: []
   })
 
-  const handleImageClick = (picture) => {
+  const handleImageClick = (picture, list) => {
+    setLightboxPictures(list && list.length ? list : [...pictures].sort((a, b) => a.order - b.order))
+    setShowLikers(false)
     setSelectedImage(picture)
     setZoomLevel(1) // Reset zoom when opening a new image
   }
@@ -241,8 +252,8 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
 
   // Get current image index
   const getCurrentImageIndex = () => {
-    if (!selectedImage || !pictures || pictures.length === 0) return -1
-    return pictures.findIndex(pic => pic.id === selectedImage.id)
+    if (!selectedImage || !lightboxPictures || lightboxPictures.length === 0) return -1
+    return lightboxPictures.findIndex(pic => pic.id === selectedImage.id)
   }
 
   // Navigate to previous image
@@ -253,10 +264,10 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
     setShopPin(null)
     setShopResult(null)
     if (currentIndex > 0) {
-      setSelectedImage(pictures[currentIndex - 1])
+      setShowLikers(false); setSelectedImage(lightboxPictures[currentIndex - 1])
       setZoomLevel(1)
-    } else if (pictures.length > 0) {
-      setSelectedImage(pictures[pictures.length - 1])
+    } else if (lightboxPictures.length > 0) {
+      setShowLikers(false); setSelectedImage(lightboxPictures[lightboxPictures.length - 1])
       setZoomLevel(1)
     }
   }
@@ -268,18 +279,18 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
     setIsShoppingMode(false)
     setShopPin(null)
     setShopResult(null)
-    if (currentIndex < pictures.length - 1) {
-      setSelectedImage(pictures[currentIndex + 1])
+    if (currentIndex < lightboxPictures.length - 1) {
+      setShowLikers(false); setSelectedImage(lightboxPictures[currentIndex + 1])
       setZoomLevel(1)
-    } else if (pictures.length > 0) {
-      setSelectedImage(pictures[0])
+    } else if (lightboxPictures.length > 0) {
+      setShowLikers(false); setSelectedImage(lightboxPictures[0])
       setZoomLevel(1)
     }
   }
 
   // Handle keyboard navigation and zoom
   React.useEffect(() => {
-    if (!selectedImage || !pictures || pictures.length === 0) return
+    if (!selectedImage || !lightboxPictures || lightboxPictures.length === 0) return
 
     const handleKeyDown = (e) => {
       // Zoom controls
@@ -296,24 +307,24 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
       // Navigation
       else if (e.key === 'ArrowLeft') {
         e.preventDefault()
-        const currentIndex = pictures.findIndex(pic => pic.id === selectedImage.id)
+        const currentIndex = lightboxPictures.findIndex(pic => pic.id === selectedImage.id)
         setIsShoppingMode(false); setShopPin(null); setShopResult(null)
         if (currentIndex > 0) {
-          setSelectedImage(pictures[currentIndex - 1])
+          setShowLikers(false); setSelectedImage(lightboxPictures[currentIndex - 1])
           setZoomLevel(1)
-        } else if (pictures.length > 0) {
-          setSelectedImage(pictures[pictures.length - 1])
+        } else if (lightboxPictures.length > 0) {
+          setShowLikers(false); setSelectedImage(lightboxPictures[lightboxPictures.length - 1])
           setZoomLevel(1)
         }
       } else if (e.key === 'ArrowRight') {
         e.preventDefault()
-        const currentIndex = pictures.findIndex(pic => pic.id === selectedImage.id)
+        const currentIndex = lightboxPictures.findIndex(pic => pic.id === selectedImage.id)
         setIsShoppingMode(false); setShopPin(null); setShopResult(null)
-        if (currentIndex < pictures.length - 1) {
-          setSelectedImage(pictures[currentIndex + 1])
+        if (currentIndex < lightboxPictures.length - 1) {
+          setShowLikers(false); setSelectedImage(lightboxPictures[currentIndex + 1])
           setZoomLevel(1)
-        } else if (pictures.length > 0) {
-          setSelectedImage(pictures[0])
+        } else if (lightboxPictures.length > 0) {
+          setShowLikers(false); setSelectedImage(lightboxPictures[0])
           setZoomLevel(1)
         }
       } else if (e.key === 'Escape') {
@@ -326,7 +337,7 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedImage, pictures])
+  }, [selectedImage, lightboxPictures])
 
   // Close menu when clicking outside
   React.useEffect(() => {
@@ -626,10 +637,10 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
   }
 
   const handleSelectAll = () => {
-    if (selectedPictureIds.size === sortedPictures.length) {
+    if (selectedPictureIds.size === visiblePictures.length) {
       setSelectedPictureIds(new Set())
     } else {
-      setSelectedPictureIds(new Set(sortedPictures.map(p => p.id)))
+      setSelectedPictureIds(new Set(visiblePictures.map(p => p.id)))
     }
   }
 
@@ -642,7 +653,9 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
     try {
       // Fetch project once, filter out all selected ids in one update
       const project = await apiClient.getProject(projectId)
-      const remaining = (project.pictures || []).filter(p => !selectedPictureIds.has(p.id))
+      const remaining = (project.pictures || [])
+        .filter(p => !selectedPictureIds.has(p.id))
+        .map(({ likedBy, ...rest }) => rest) // eslint-disable-line no-unused-vars
       await apiClient.updateProject(projectId, { pictures: remaining })
       handleExitSelectionMode()
       if (onUpdate) onUpdate(false)
@@ -688,6 +701,47 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
   // Sort pictures by order
   const sortedPictures = [...pictures].sort((a, b) => a.order - b.order)
 
+  const likedByOf = (picture) => (picture && (likeOverrides[picture.id] || picture.likedBy)) || []
+  const everyone = [...new Set((memberEmails || []).map(e => String(e || '').trim().toLowerCase()).filter(Boolean))]
+  const hasAnyLikes = sortedPictures.some(p => likedByOf(p).length > 0)
+  const likers = (() => {
+    const liked = new Set(sortedPictures.flatMap(likedByOf))
+    const order = everyone.filter(e => liked.has(e))
+    for (const e of [...liked].sort()) if (!order.includes(e)) order.push(e)
+    const i = order.indexOf(me)
+    if (i > 0) { order.splice(i, 1); order.unshift(me) }
+    return order
+  })()
+  const visiblePictures = sortedPictures.filter((p) => {
+    if (likeFilter === 'all') return true
+    const liked = likedByOf(p)
+    if (likeFilter === 'everyone') return everyone.length > 0 && everyone.every(e => liked.includes(e))
+    return liked.includes(likeFilter)
+  })
+  const profileOf = (email) => members?.[email] || {}
+  const chipName = (email) => {
+    if (email === me) return 'Me'
+    const n = (profileOf(email).name || '').trim()
+    return n ? n.split(' ')[0] : email.split('@')[0]
+  }
+
+  const handleToggleLike = async (picture) => {
+    if (!picture || !me || isDemo || likesInFlight.has(picture.id)) return
+    const before = likedByOf(picture)
+    const liking = !before.includes(me)
+    setLikeOverrides(o => ({ ...o, [picture.id]: liking ? [...before, me] : before.filter(e => e !== me) }))
+    setLikesInFlight(s => new Set(s).add(picture.id))
+    try {
+      const res = await apiClient.setPictureLike(projectId, picture.id, liking)
+      setLikeOverrides(o => ({ ...o, [picture.id]: (res && res.likedBy) || [] }))
+    } catch (err) {
+      console.error('Like failed:', err)
+      setLikeOverrides(o => ({ ...o, [picture.id]: before }))
+    } finally {
+      setLikesInFlight(s => { const n = new Set(s); n.delete(picture.id); return n })
+    }
+  }
+
   return (
     <div className="project-pictures">
       <div className="pictures-header">
@@ -701,6 +755,36 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
           </button>
         )}
       </div>
+
+      {(hasAnyLikes || likeFilter !== 'all') && (
+        <div className="pictures-like-filters" role="group" aria-label="Filter by likes">
+          <button
+            className={`like-filter-chip${likeFilter === 'all' ? ' like-filter-chip--on' : ''}`}
+            onClick={() => { setLikeFilter('all'); setSelectedPictureIds(new Set()) }}
+          >
+            All
+          </button>
+          {everyone.length > 1 && (
+            <button
+              className={`like-filter-chip${likeFilter === 'everyone' ? ' like-filter-chip--on' : ''}`}
+              onClick={() => { setLikeFilter('everyone'); setSelectedPictureIds(new Set()) }}
+            >
+              ♥ Liked by everyone
+            </button>
+          )}
+          {likers.map(email => (
+            <button
+              key={email}
+              className={`like-filter-chip${likeFilter === email ? ' like-filter-chip--on' : ''}`}
+              onClick={() => { setLikeFilter(email); setSelectedPictureIds(new Set()) }}
+              title={`Pictures liked by ${email === me ? 'you' : (profileOf(email).name || email)}`}
+            >
+              <Avatar name={profileOf(email).name} email={email} avatarKey={profileOf(email).avatarKey} size={20} />
+              <span>{chipName(email)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {!isDemo && hasPictures && !isSelectionMode && (
         <div className="pictures-select-row">
@@ -720,7 +804,7 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
               className="selection-bar-btn selection-bar-btn--secondary"
               onClick={handleSelectAll}
             >
-              {selectedPictureIds.size === sortedPictures.length ? 'Deselect All' : 'Select All'}
+              {selectedPictureIds.size === visiblePictures.length ? 'Deselect All' : 'Select All'}
             </button>
             <button
               className="selection-bar-btn selection-bar-btn--danger"
@@ -740,8 +824,13 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
         </div>
       )}
 
+      {visiblePictures.length === 0 && likeFilter !== 'all' && (
+        <p className="pictures-filter-empty">No pictures match this filter.</p>
+      )}
+
       <div className="pictures-grid">
-        {sortedPictures.map((picture) => {
+        {visiblePictures.map((picture) => {
+          const likedBy = likedByOf(picture)
           const isSelected = selectedPictureIds.has(picture.id)
           return (
           <div
@@ -754,7 +843,7 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
                 if (isSelectionMode) {
                   handleToggleSelectPicture(picture.id)
                 } else if (!imageErrors[picture.id]) {
-                  handleImageClick(picture)
+                  handleImageClick(picture, visiblePictures)
                 }
               }}
               style={{ cursor: isSelectionMode ? 'pointer' : (imageErrors[picture.id] ? 'default' : 'pointer') }}
@@ -788,6 +877,15 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
                 </div>
               )}
 
+              {likedBy.length > 0 && !isSelectionMode && (
+                <span
+                  className={`picture-like-badge${likedBy.includes(me) ? ' picture-like-badge--mine' : ''}`}
+                  aria-label={`${likedBy.length} ${likedBy.length === 1 ? 'like' : 'likes'}`}
+                >
+                  <span className="picture-like-heart">♥</span> {likedBy.length}
+                </span>
+              )}
+
               {isSelectionMode ? (
                 <div className="picture-select-overlay">
                   <div className={`picture-checkbox${isSelected ? ' picture-checkbox--checked' : ''}`}>
@@ -800,7 +898,7 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
                     className="view-button"
                     onClick={(e) => {
                       e.stopPropagation()
-                      handleImageClick(picture)
+                      handleImageClick(picture, visiblePictures)
                     }}
                     disabled={imageErrors[picture.id]}
                   >
@@ -1097,11 +1195,57 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
               )}
             </div>
 
-            {pictures.length > 1 && (
+            {lightboxPictures.length > 1 && (
               <div className="lightbox-counter">
-                {getCurrentImageIndex() + 1} / {pictures.length}
+                {getCurrentImageIndex() + 1} / {lightboxPictures.length}
               </div>
             )}
+
+            {(() => {
+              const likedBy = likedByOf(selectedImage)
+              const liked = likedBy.includes(me)
+              return (
+                <div className="lightbox-likes" onClick={(e) => e.stopPropagation()}>
+                  {me && !isDemo && (
+                    <button
+                      className={`lightbox-like-button${liked ? ' lightbox-like-button--on' : ''}`}
+                      onClick={() => handleToggleLike(selectedImage)}
+                      disabled={likesInFlight.has(selectedImage.id)}
+                      aria-pressed={liked}
+                      title={liked ? 'Unlike' : 'Like'}
+                    >
+                      {liked ? '♥' : '♡'}
+                    </button>
+                  )}
+                  {likedBy.length > 0 && (
+                    <button
+                      className="lightbox-like-count"
+                      onClick={() => setShowLikers(v => !v)}
+                      aria-expanded={showLikers}
+                      title="See who liked it"
+                    >
+                      {likedBy.length} {likedBy.length === 1 ? 'like' : 'likes'}
+                    </button>
+                  )}
+                  {showLikers && likedBy.length > 0 && (
+                    <div className="lightbox-likers">
+                      <div className="lightbox-likers-title">Liked by</div>
+                      {likedBy.map(email => (
+                        <div key={email} className="lightbox-likers-row">
+                          <PersonLabel
+                            name={profileOf(email).name}
+                            email={email}
+                            avatarKey={profileOf(email).avatarKey}
+                            isMe={email === me}
+                            size={28}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
 
             {zoomLevel !== 1 && (
               <div className="lightbox-zoom-indicator">

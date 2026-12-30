@@ -1036,6 +1036,9 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
               onUpdate={fetchProject}
               isDemo={isDemo}
               isParentLoading={refreshing}
+              currentUserEmail={currentUserEmail}
+              memberEmails={[project.ownerEmail, ...(project.collaborators || []).map(c => c.email)]}
+              members={project.members || {}}
             />
           )}
           {activeTab === 'references' && (
