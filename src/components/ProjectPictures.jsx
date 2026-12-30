@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react'
 import '../styles/ProjectPictures.css'
 import apiClient from '../services/api'
+import { fileToUploadJpeg } from '../utils/avatarImage'
 import ResolvedImage from './ResolvedImage'
 import { getS3ObjectUrl, isS3MediaConfigured } from '../services/s3Media'
 
@@ -453,49 +454,60 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
     setUploading(true)
 
     try {
-      // Get current project to determine starting order
+      // Starting order: after the highest existing picture, so new ones keep the picked order.
       const project = await apiClient.getProject(projectId)
-      const currentPictures = project.pictures || []
-      let currentOrder = currentPictures.length
+      const baseOrder = Math.max(0, ...(project.pictures || []).map(p => p.order || 0))
 
-      // Upload all files sequentially to avoid race conditions
-      // Each upload reads the project state, so parallel uploads would overwrite each other
-      const totalFiles = uploadFormData.files.length
+      // Upload 3 at a time. The server now appends each picture atomically, so parallel
+      // uploads no longer overwrite each other.
+      const files = uploadFormData.files
+      const totalFiles = files.length
+      let done = 0
       setUploadProgress({ current: 0, total: totalFiles })
-      
-      for (let index = 0; index < uploadFormData.files.length; index++) {
-        const file = uploadFormData.files[index]
-        setUploadProgress({ current: index + 1, total: totalFiles })
-        
-        // Convert file to base64
-        const base64Data = await new Promise((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onloadend = () => {
-            const result = reader.result
-            // Remove data URL prefix if present
-            const base64 = result.includes(',') ? result.split(',')[1] : result
-            resolve(base64)
-          }
-          reader.onerror = reject
-          reader.readAsDataURL(file)
-        })
+      const failedIndexes = []
+      let lastError = null
 
-        // Get updated project state to get current picture count
-        const updatedProject = await apiClient.getProject(projectId)
-        const updatedPictures = updatedProject.pictures || []
-        currentOrder = updatedPictures.length
-
-        // Create new picture object
-        const newPicture = {
-          id: `pic-${Date.now()}-${index}-${Math.random().toString(36).substr(2, 9)}`,
-          imageData: base64Data,
-          imageContentType: file.type,
-          caption: uploadFormData.captions[index] || '',
-          order: currentOrder + 1
+      const uploadOne = async (index) => {
+        const file = files[index]
+        try {
+          const base64Data = await fileToUploadJpeg(file)
+          await apiClient.addPicture(projectId, {
+            id: `pic-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 11)}`,
+            imageData: base64Data,
+            imageContentType: 'image/jpeg',
+            caption: uploadFormData.captions[index] || '',
+            order: baseOrder + index + 1
+          })
+        } catch (err) {
+          failedIndexes.push(index)
+          lastError = err.message
+        } finally {
+          done += 1
+          setUploadProgress({ current: Math.min(done + 1, totalFiles), total: totalFiles })
         }
+      }
 
-        // Upload picture via API (sequentially)
-        await apiClient.addPicture(projectId, newPicture)
+      let nextIndex = 0
+      const worker = async () => {
+        while (nextIndex < totalFiles) {
+          const index = nextIndex++
+          await uploadOne(index)
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(3, totalFiles) }, worker))
+
+      if (failedIndexes.length > 0) {
+        // Keep only the failed pictures in the form so pressing Upload again retries just those.
+        failedIndexes.sort((x, y) => x - y)
+        setUploadFormData({
+          files: failedIndexes.map(i => files[i]),
+          captions: Object.fromEntries(failedIndexes.map((i, n) => [n, uploadFormData.captions[i] || ''])),
+          previews: failedIndexes.map(i => uploadFormData.previews[i]).filter(Boolean)
+        })
+        const count = failedIndexes.length === 1 ? '1 picture' : `${failedIndexes.length} pictures`
+        setUploadError(`${count} couldn't be uploaded${lastError ? `: ${lastError}` : '.'} Press Upload to try again.`)
+        if (onUpdate) await onUpdate()
+        return
       }
 
       // Reset form

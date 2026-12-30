@@ -27,3 +27,38 @@ export async function fileToSquareJpeg(file, side = 512) {
     URL.revokeObjectURL(url)
   }
 }
+
+/**
+ * Shrinks a picture for upload, matching the iPhone app: longest side ≤ 1600px, JPEG, and
+ * lower quality until it is under ~1.8 MB (the upload API rejects requests over ~6 MB).
+ * Returns base64 without the data-URL prefix.
+ */
+export async function fileToUploadJpeg(file, maxDimension = 1600, maxBytes = 1_800_000) {
+  if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file.')
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image()
+      el.onload = () => resolve(el)
+      el.onerror = () => reject(new Error(`Couldn't read ${file.name}.`))
+      el.src = url
+    })
+    const longest = Math.max(img.naturalWidth, img.naturalHeight)
+    if (!longest) throw new Error(`Couldn't read ${file.name}.`)
+    const scale = longest > maxDimension ? maxDimension / longest : 1
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(img.naturalWidth * scale)
+    canvas.height = Math.round(img.naturalHeight * scale)
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    let quality = 0.8
+    let dataUrl = canvas.toDataURL('image/jpeg', quality)
+    // base64 length * 3/4 ≈ bytes
+    while (dataUrl.length * 0.75 > maxBytes && quality > 0.45) {
+      quality -= 0.1
+      dataUrl = canvas.toDataURL('image/jpeg', quality)
+    }
+    return dataUrl.split(',')[1]
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
