@@ -1,0 +1,135 @@
+/* Picture markup: overlay, toolbar, button and grid badge */
+.lightbox-zoom-layer {
+  position: relative;
+  width: 100%;
+  transform-origin: center center;
+  transition: transform 0.2s ease;
+}
+
+.markup-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.markup-layer--editing {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.markup-layer--pencil { cursor: crosshair; }
+.markup-layer--text { cursor: text; }
+.markup-layer--text [data-text-id] { cursor: move; }
+
+.markup-text {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 700;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  white-space: pre;
+}
+.markup-text-box { fill: transparent; }
+.markup-text-box--selected {
+  stroke: #1f6feb;
+  stroke-width: 2;
+  stroke-dasharray: 8 5;
+}
+
+.markup-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #222;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+.markup-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.markup-tool {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.markup-tool:hover:not(:disabled) { background: #f3f4f6; }
+.markup-tool:disabled { opacity: 0.5; cursor: default; }
+.markup-tool--on { border-color: #b18458; box-shadow: inset 0 0 0 1px #b18458; }
+.markup-tool--save,
+.markup-tool--save:hover:not(:disabled) { background: #8a6239; border-color: #8a6239; color: #fff; }
+
+.markup-colors { display: flex; gap: 6px; padding: 0 4px; }
+.markup-color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #9ca3af;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.markup-color--on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #b18458; }
+
+.markup-text-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+  font-size: 16px; /* smaller makes iPhones zoom the page */
+}
+.markup-error { color: #b91c1c; font-size: 0.85rem; text-align: center; }
+
+/* Make room for the toolbar, and use the space the hidden arrows leave free */
+.lightbox-content.lightbox-content--markup { padding: 0; }
+.lightbox-content--markup .lightbox-image-wrapper { padding: 0.75rem; }
+.lightbox-content--markup .lightbox-image-container,
+.lightbox-content--markup .lightbox-image { max-height: max(200px, calc(90vh - 230px)); }
+
+.lightbox-markup-button {
+  position: absolute;
+  right: 135px;
+  bottom: 1rem;
+  z-index: 1001;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #555;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.lightbox-markup-button:hover:not(:disabled) { background: #333; transform: scale(1.1); }
+.lightbox-markup-button:disabled { opacity: 0.5; cursor: default; }
+
+.picture-markup-badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 0.75rem;
+  pointer-events: none;
+}

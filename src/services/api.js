@@ -345,10 +345,10 @@ class Draft2DoneAPI {
   // Delete picture from project
   async deletePicture(projectId, pictureId) {
     const project = await this.getProject(projectId);
-    // likedBy is computed by the server; don't write copies of it back.
+    // likedBy and markup are filled in by the server; don't write copies of them back.
     const pictures = (project.pictures || [])
       .filter(pic => pic.id !== pictureId)
-      .map(({ likedBy, ...rest }) => rest); // eslint-disable-line no-unused-vars
+      .map(({ likedBy, markup, ...rest }) => rest); // eslint-disable-line no-unused-vars
     return this.updateProject(projectId, { pictures });
   }
 
@@ -357,6 +357,14 @@ class Draft2DoneAPI {
     return this.request(`/projects/${projectId}/pictures/${encodeURIComponent(pictureId)}/like`, {
       method: 'POST',
       body: JSON.stringify({ liked: !!liked }),
+    });
+  }
+
+  // Replace a picture's markup layer (empty list removes it). Returns { pictureId, markup: [...] }.
+  async savePictureMarkup(projectId, pictureId, items) {
+    return this.request(`/projects/${projectId}/pictures/${encodeURIComponent(pictureId)}/markup`, {
+      method: 'PUT',
+      body: JSON.stringify({ items }),
     });
   }
 

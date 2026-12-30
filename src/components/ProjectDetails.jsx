@@ -1035,6 +1035,7 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
               projectId={project.id}
               onUpdate={fetchProject}
               isDemo={isDemo}
+              canEdit={!!canManageCollaborators}
               isParentLoading={refreshing}
               currentUserEmail={currentUserEmail}
               memberEmails={[project.ownerEmail, ...(project.collaborators || []).map(c => c.email)]}

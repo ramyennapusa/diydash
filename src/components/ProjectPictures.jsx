@@ -1,12 +1,14 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useReducer } from 'react'
 import '../styles/ProjectPictures.css'
 import apiClient from '../services/api'
 import { fileToUploadJpeg } from '../utils/avatarImage'
 import ResolvedImage from './ResolvedImage'
 import { PersonLabel } from './Avatar'
+import { MarkupLayer, MarkupToolbar } from './PictureMarkup'
+import { MARKUP_COLORS, markupReducer, sameMarkup, startMarkup, withoutEmptyText } from '../utils/markup'
 import { getS3ObjectUrl, isS3MediaConfigured } from '../services/s3Media'
 
-const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, isParentLoading = false, currentUserEmail = '', memberEmails = [], members = {} }) => {
+const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, canEdit = false, isParentLoading = false, currentUserEmail = '', memberEmails = [], members = {} }) => {
   const me = String(currentUserEmail || '').trim().toLowerCase()
   // Likes changed in this session, by picture id, until the next project refresh brings the server's copy.
   const [likeOverrides, setLikeOverrides] = useState({})
@@ -14,7 +16,17 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
   const [likesInFlight, setLikesInFlight] = useState(() => new Set())
   const [showLikers, setShowLikers] = useState(false)
   const [lightboxPictures, setLightboxPictures] = useState([])
-  React.useEffect(() => { setLikeOverrides({}) }, [pictures])
+  // Markup saved in this session, by picture id, until the next project refresh.
+  const [markupOverrides, setMarkupOverrides] = useState({})
+  const [isMarkingUp, setIsMarkingUp] = useState(false)
+  const [markup, dispatchMarkup] = useReducer(markupReducer, undefined, () => startMarkup())
+  const [markupTool, setMarkupTool] = useState('pencil') // 'pencil' | 'text'
+  const [markupColor, setMarkupColor] = useState(MARKUP_COLORS[0].value)
+  const [savingMarkup, setSavingMarkup] = useState(false)
+  const [markupError, setMarkupError] = useState(null)
+  const [imageAspects, setImageAspects] = useState({}) // height / width, by picture id
+  const markupTextRef = useRef(null)
+  React.useEffect(() => { setLikeOverrides({}); setMarkupOverrides({}) }, [pictures])
   const [selectedImage, setSelectedImage] = useState(null)
   const [imageErrors, setImageErrors] = useState({})
   const [imageLoading, setImageLoading] = useState({})
@@ -104,6 +116,66 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
     setIsShoppingMode(false)
     setShopPin(null)
     setShopResult(null)
+  }
+
+  // Looked up by id: the open picture is a copy from when the lightbox was opened.
+  const markupOf = (picture) =>
+    markupOverrides[picture.id] || pictures.find(p => p.id === picture.id)?.markup || []
+
+  const handleStartMarkup = (e) => {
+    e.stopPropagation()
+    clearTimeout(clickZoomTimeoutRef.current)
+    clickZoomTimeoutRef.current = null
+    setIsShoppingMode(false)
+    setShopPin(null)
+    setShopResult(null)
+    setShowImageMenu(false)
+    setShowLikers(false)
+    setZoomLevel(1)
+    setMarkupError(null)
+    setMarkupTool('pencil')
+    dispatchMarkup({ type: 'start', items: markupOf(selectedImage) })
+    setIsMarkingUp(true)
+  }
+
+  const handleCancelMarkup = () => {
+    const changed = !sameMarkup(withoutEmptyText(markup.items), markupOf(selectedImage))
+    if (changed && !window.confirm('Discard your markup changes?')) return
+    setIsMarkingUp(false)
+  }
+
+  const handleSaveMarkup = async () => {
+    const pictureId = selectedImage.id
+    const items = withoutEmptyText(markup.items)
+    dispatchMarkup({ type: 'finishText' })
+    if (sameMarkup(items, markupOf(selectedImage))) {
+      setIsMarkingUp(false)
+      return
+    }
+    setSavingMarkup(true)
+    setMarkupError(null)
+    try {
+      await apiClient.savePictureMarkup(projectId, pictureId, items)
+    } catch (err) {
+      console.error('Failed to save markup:', err)
+      setMarkupError(err.message || 'Failed to save markup. Please try again.')
+      return
+    } finally {
+      setSavingMarkup(false)
+    }
+    setMarkupOverrides(o => ({ ...o, [pictureId]: items }))
+    setIsMarkingUp(false)
+    if (onUpdate) onUpdate(false)
+  }
+
+  const handleMarkupToolChange = (tool) => {
+    dispatchMarkup({ type: 'finishText' })
+    setMarkupTool(tool)
+  }
+
+  const handleMarkupColorChange = (color) => {
+    setMarkupColor(color)
+    dispatchMarkup({ type: 'changeText', patch: { color } }) // recolours the selected text, if any
   }
 
   const handleToggleShoppingMode = (e) => {
@@ -290,7 +362,8 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
 
   // Handle keyboard navigation and zoom
   React.useEffect(() => {
-    if (!selectedImage || !lightboxPictures || lightboxPictures.length === 0) return
+    // While marking up, keys belong to the text box.
+    if (isMarkingUp || !selectedImage || !lightboxPictures || lightboxPictures.length === 0) return
 
     const handleKeyDown = (e) => {
       // Zoom controls
@@ -337,7 +410,7 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedImage, lightboxPictures])
+  }, [selectedImage, lightboxPictures, isMarkingUp])
 
   // Close menu when clicking outside
   React.useEffect(() => {
@@ -655,7 +728,7 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
       const project = await apiClient.getProject(projectId)
       const remaining = (project.pictures || [])
         .filter(p => !selectedPictureIds.has(p.id))
-        .map(({ likedBy, ...rest }) => rest) // eslint-disable-line no-unused-vars
+        .map(({ likedBy, markup, ...rest }) => rest) // eslint-disable-line no-unused-vars
       await apiClient.updateProject(projectId, { pictures: remaining })
       handleExitSelectionMode()
       if (onUpdate) onUpdate(false)
@@ -872,6 +945,10 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
                 </span>
               )}
 
+              {markupOf(picture).length > 0 && !isSelectionMode && (
+                <span className="picture-markup-badge" role="img" aria-label="Has markup">✏️</span>
+              )}
+
               {isSelectionMode ? (
                 <div className="picture-select-overlay">
                   <div className={`picture-checkbox${isSelected ? ' picture-checkbox--checked' : ''}`}>
@@ -995,8 +1072,26 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
 
       {/* Lightbox Modal */}
       {selectedImage && pictures.length > 0 && (
-        <div className="lightbox-modal" onClick={handleCloseModal}>
-          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
+        <div className="lightbox-modal" onClick={isMarkingUp ? undefined : handleCloseModal}>
+          <div className={`lightbox-content${isMarkingUp ? ' lightbox-content--markup' : ''}`} onClick={(e) => e.stopPropagation()}>
+            {isMarkingUp && (
+              <MarkupToolbar
+                tool={markupTool}
+                onToolChange={handleMarkupToolChange}
+                color={markupColor}
+                onColorChange={handleMarkupColorChange}
+                selectedText={markup.items.find(i => i.id === markup.selectedId)}
+                dispatch={dispatchMarkup}
+                textInputRef={markupTextRef}
+                canUndo={markup.history.length > 0 || markup.items.length > 0}
+                saving={savingMarkup}
+                error={markupError}
+                onCancel={handleCancelMarkup}
+                onSave={handleSaveMarkup}
+              />
+            )}
+
+            {!isMarkingUp && (<>
             <button className="close-button" onClick={handleCloseModal}>
               ✕
             </button>
@@ -1064,6 +1159,18 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
             >
               🔍
             </button>
+
+            {canEdit && !isDemo && (
+              <button
+                className="lightbox-markup-button"
+                onClick={handleStartMarkup}
+                disabled={!imageAspects[selectedImage.id]}
+                title="Draw or write on this picture"
+                aria-label="Mark up picture"
+              >
+                ✏️
+              </button>
+            )}
             
             {pictures.length > 1 && (
               <>
@@ -1083,21 +1190,41 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
                 </button>
               </>
             )}
+            </>)}
             
             <div className="lightbox-main-row">
               <div className={`lightbox-image-wrapper${isShoppingMode ? ' lightbox-image-wrapper--shopping' : ''}`}>
                 <div className="lightbox-image-container">
+                  <div className="lightbox-zoom-layer" style={{ transform: `scale(${zoomLevel})` }}>
                   <ResolvedImage
                     s3Key={selectedImage.key}
                     fallbackUrl={selectedImage.url}
                     alt={selectedImage.caption || 'Project picture'}
                     className="lightbox-image"
-                    style={{ transform: `scale(${zoomLevel})`, transition: 'transform 0.2s ease' }}
+                    onLoad={(e) => {
+                      const { naturalWidth, naturalHeight } = e.currentTarget
+                      if (naturalWidth <= 1) return // ResolvedImage's 1×1 loading placeholder
+                      const pictureId = selectedImage.id
+                      setImageAspects(a => ({ ...a, [pictureId]: naturalHeight / naturalWidth }))
+                    }}
                     onClick={isShoppingMode ? handleImageShopClick : handleImageClickZoom}
                     onDoubleClick={isShoppingMode ? undefined : handleImageDoubleClickZoom}
                     onContextMenu={isShoppingMode ? undefined : handleImageRightClickZoom}
                     title={isShoppingMode ? 'Click on a product to identify and shop for it' : 'Click to zoom in, double-click to reset, right-click to zoom out'}
                   />
+                  {imageAspects[selectedImage.id] && (isMarkingUp || markupOf(selectedImage).length > 0) && (
+                    <MarkupLayer
+                      aspect={imageAspects[selectedImage.id]}
+                      items={isMarkingUp ? markup.items : markupOf(selectedImage)}
+                      editing={isMarkingUp && !savingMarkup}
+                      tool={markupTool}
+                      color={markupColor}
+                      selectedId={markup.selectedId}
+                      dispatch={dispatchMarkup}
+                      textInputRef={markupTextRef}
+                    />
+                  )}
+                  </div>
                   {shopPin && (
                     <div
                       className="shop-pin"
@@ -1181,13 +1308,13 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
               )}
             </div>
 
-            {lightboxPictures.length > 1 && (
+            {!isMarkingUp && lightboxPictures.length > 1 && (
               <div className="lightbox-counter">
                 {getCurrentImageIndex() + 1} / {lightboxPictures.length}
               </div>
             )}
 
-            {(() => {
+            {!isMarkingUp && (() => {
               const likedBy = likedByOf(selectedImage)
               const liked = likedBy.includes(me)
               return (
@@ -1239,7 +1366,7 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
               </div>
             )}
 
-            {selectedImage.caption && selectedImage.caption.trim() !== '' && selectedImage.caption.trim() !== 'Uploaded picture' && (
+            {!isMarkingUp && selectedImage.caption && selectedImage.caption.trim() !== '' && selectedImage.caption.trim() !== 'Uploaded picture' && (
               <div className="lightbox-info">
                 <h4 className="lightbox-caption">{selectedImage.caption}</h4>
               </div>
