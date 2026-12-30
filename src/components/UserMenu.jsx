@@ -51,16 +51,25 @@ function UserMenu({ user, onLogout }) {
       </button>
       {open && (
         <div className="user-menu-dropdown" role="menu">
-          <div className="user-menu-header">
+          {/* Profile row: click to edit name and photo */}
+          <button
+            type="button"
+            className="user-menu-header"
+            role="menuitem"
+            onClick={handleAccountClick}
+            title={user?.email || ''}
+          >
             <Avatar name={displayName} email={user?.email} avatarKey={user?.avatarKey} size={44} />
             <span className="user-menu-identity">
-              {displayName && <span className="user-menu-name">{displayName}</span>}
-              <span className="user-menu-email">{user?.email || ''}</span>
+              <span className="user-menu-name">{displayName || user?.email || ''}</span>
+              <span className="user-menu-edit">
+                <span aria-hidden="true">✎</span> Edit profile
+              </span>
             </span>
-          </div>
+          </button>
           <div className="user-menu-divider" />
           <button type="button" className="user-menu-item" role="menuitem" onClick={handleAccountClick}>
-            Account management
+            Account settings
           </button>
           <button type="button" className="user-menu-item" role="menuitem" onClick={handleSupportClick}>
             Support

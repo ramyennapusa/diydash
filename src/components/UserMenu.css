@@ -66,7 +66,29 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  width: 100%;
   padding: 0.75rem 1rem;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.user-menu-header:hover {
+  background: var(--diy-gray-100, #f8f9fa);
+}
+
+.user-menu-header:focus-visible {
+  outline: 2px solid var(--diy-primary, #b18458);
+  outline-offset: -2px;
+}
+
+.user-menu-edit {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--diy-primary, #b18458);
 }
 
 .user-menu-email {
