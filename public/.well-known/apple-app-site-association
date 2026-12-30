@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "93PFS5QL82.com.deepthijayakannan.draft2done",
+          "93PFS5QL82.com.deepthijayakannan.draft2done.dev"
+        ],
+        "components": [
+          { "/": "/invite", "comment": "Collaboration invite links" },
+          { "/": "/invite/*" }
+        ]
+      }
+    ]
+  }
+}
