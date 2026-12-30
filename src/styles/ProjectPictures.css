@@ -1631,35 +1631,29 @@
   }
 }
 /* ---- Likes ---- */
-.pictures-like-filters {
+.pictures-like-filter {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 2px 0 10px;
-  scrollbar-width: none;
-}
-.pictures-like-filters::-webkit-scrollbar { display: none; }
-
-.like-filter-chip {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  padding: 5px 12px;
+  gap: 8px;
+  padding: 2px 0 10px;
+}
+.pictures-like-filter-label {
+  font-size: 0.875rem;
+  color: #666;
+}
+.pictures-like-filter-select {
+  padding: 6px 30px 6px 12px;
   border-radius: 999px;
   border: 1px solid #e2dcd5;
-  background: #f6f3ef;
+  background-color: #f6f3ef;
   color: #333;
   font-size: 0.875rem;
   cursor: pointer;
-  white-space: nowrap;
+  max-width: 260px;
 }
-.like-filter-chip:hover { background: #efe9e2; }
-.like-filter-chip--on,
-.like-filter-chip--on:hover {
-  background: #b18458;
+.pictures-like-filter-select--on {
   border-color: #b18458;
-  color: #fff;
+  box-shadow: 0 0 0 1px #b18458;
   font-weight: 600;
 }
 

@@ -3,7 +3,7 @@ import '../styles/ProjectPictures.css'
 import apiClient from '../services/api'
 import { fileToUploadJpeg } from '../utils/avatarImage'
 import ResolvedImage from './ResolvedImage'
-import Avatar, { PersonLabel } from './Avatar'
+import { PersonLabel } from './Avatar'
 import { getS3ObjectUrl, isS3MediaConfigured } from '../services/s3Media'
 
 const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, isParentLoading = false, currentUserEmail = '', memberEmails = [], members = {} }) => {
@@ -704,9 +704,10 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
   const likedByOf = (picture) => (picture && (likeOverrides[picture.id] || picture.likedBy)) || []
   const everyone = [...new Set((memberEmails || []).map(e => String(e || '').trim().toLowerCase()).filter(Boolean))]
   const hasAnyLikes = sortedPictures.some(p => likedByOf(p).length > 0)
-  const likers = (() => {
+  // Everyone on the project (me first), plus anyone else who liked something.
+  const filterPeople = (() => {
     const liked = new Set(sortedPictures.flatMap(likedByOf))
-    const order = everyone.filter(e => liked.has(e))
+    const order = [...everyone]
     for (const e of [...liked].sort()) if (!order.includes(e)) order.push(e)
     const i = order.indexOf(me)
     if (i > 0) { order.splice(i, 1); order.unshift(me) }
@@ -719,11 +720,6 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
     return liked.includes(likeFilter)
   })
   const profileOf = (email) => members?.[email] || {}
-  const chipName = (email) => {
-    if (email === me) return 'Me'
-    const n = (profileOf(email).name || '').trim()
-    return n ? n.split(' ')[0] : email.split('@')[0]
-  }
 
   const handleToggleLike = async (picture) => {
     if (!picture || !me || isDemo || likesInFlight.has(picture.id)) return
@@ -757,32 +753,22 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, i
       </div>
 
       {(hasAnyLikes || likeFilter !== 'all') && (
-        <div className="pictures-like-filters" role="group" aria-label="Filter by likes">
-          <button
-            className={`like-filter-chip${likeFilter === 'all' ? ' like-filter-chip--on' : ''}`}
-            onClick={() => { setLikeFilter('all'); setSelectedPictureIds(new Set()) }}
+        <div className="pictures-like-filter">
+          <label htmlFor="picture-like-filter" className="pictures-like-filter-label">♥ Show</label>
+          <select
+            id="picture-like-filter"
+            className={`pictures-like-filter-select${likeFilter !== 'all' ? ' pictures-like-filter-select--on' : ''}`}
+            value={likeFilter}
+            onChange={(e) => { setLikeFilter(e.target.value); setSelectedPictureIds(new Set()) }}
           >
-            All
-          </button>
-          {everyone.length > 1 && (
-            <button
-              className={`like-filter-chip${likeFilter === 'everyone' ? ' like-filter-chip--on' : ''}`}
-              onClick={() => { setLikeFilter('everyone'); setSelectedPictureIds(new Set()) }}
-            >
-              ♥ Liked by everyone
-            </button>
-          )}
-          {likers.map(email => (
-            <button
-              key={email}
-              className={`like-filter-chip${likeFilter === email ? ' like-filter-chip--on' : ''}`}
-              onClick={() => { setLikeFilter(email); setSelectedPictureIds(new Set()) }}
-              title={`Pictures liked by ${email === me ? 'you' : (profileOf(email).name || email)}`}
-            >
-              <Avatar name={profileOf(email).name} email={email} avatarKey={profileOf(email).avatarKey} size={20} />
-              <span>{chipName(email)}</span>
-            </button>
-          ))}
+            <option value="all">All pictures</option>
+            {filterPeople.map(email => (
+              <option key={email} value={email}>
+                {email === me ? 'Liked by me' : `Liked by ${(profileOf(email).name || '').trim() || email}`}
+              </option>
+            ))}
+            {everyone.length > 1 && <option value="everyone">Liked by everyone</option>}
+          </select>
         </div>
       )}
 
