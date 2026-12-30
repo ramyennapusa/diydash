@@ -7,7 +7,7 @@ export const BIRTHDAY_PROJECT = {
   tasks: [
     { id: 't1', title: 'Book the venue', completed: true, category: 'Planning', difficulty: 'Beginner', estimatedTime: '', description: 'Scout local community halls and garden spaces', order: 0, assignee: 'sarah@party.com' },
     { id: 't2', title: 'Send invitations', completed: true, category: 'Planning', difficulty: 'Beginner', estimatedTime: '', description: '', order: 1, assignee: 'mike@party.com' },
-    { id: 't3', title: 'Order birthday cake', completed: false, category: 'Planning', difficulty: 'Beginner', estimatedTime: '', description: 'Smash cake for Charlie + main cake for guests', order: 2, assignee: 'sarah@party.com' },
+    { id: 't3', title: 'Order birthday cake', completed: false, category: 'Planning', difficulty: 'Beginner', estimatedTime: '', description: 'Smash cake for Charlie + main cake for guests', order: 2, assignee: 'sarah@party.com', assignees: ['sarah@party.com', 'mike@party.com'] },
     { id: 't4', title: 'Buy balloon arch supplies', completed: false, category: 'Shopping', difficulty: 'Beginner', estimatedTime: '', description: '', order: 3, assignee: 'james@party.com' },
     { id: 't5', title: 'Arrange finger foods and snacks', completed: false, category: 'Planning', difficulty: 'Intermediate', estimatedTime: '', description: '', order: 4, assignee: 'mike@party.com' },
     { id: 't6', title: 'Set up photo booth corner', completed: false, category: 'Setup', difficulty: 'Beginner', estimatedTime: '', description: '', order: 5, assignee: 'james@party.com' },

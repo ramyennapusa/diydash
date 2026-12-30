@@ -6,6 +6,19 @@ import Avatar from './Avatar'
 
 const normalizeTaskTitle = (title) => (title || '').trim().toLowerCase().replace(/\s+/g, ' ')
 
+/** A task's assignee emails: the `assignees` list, else the legacy single `assignee`. */
+const getTaskAssignees = (task) => {
+  const raw = Array.isArray(task?.assignees) ? task.assignees : (task?.assignee ? [task.assignee] : [])
+  const seen = new Set()
+  const out = []
+  for (const e of raw) {
+    const email = String(e || '').trim()
+    const key = email.toLowerCase()
+    if (email && !seen.has(key)) { seen.add(key); out.push(email) }
+  }
+  return out
+}
+
 const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusUpdate, currentStatus, isShared = false, collaborators = [], isDemo = false, projectTitle = '', projectDescription = '' }) => {
   const [tasks, setTasks] = useState(initialTasks)
   const [loading, setLoading] = useState(() => !isDemo && !!projectId && initialTasks.length === 0)
@@ -53,7 +66,8 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
     estimatedTime: task.estimatedTime || '',
     difficulty: task.difficulty || 'Beginner',
     category: task.category || 'Planning',
-    assignee: task.assignee || ''
+    assignees: getTaskAssignees(task),
+    assignee: getTaskAssignees(task)[0] || ''
   })
 
   // Fetch tasks from API
@@ -656,13 +670,24 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
     }
   }
 
+  // Toggle one collaborator on/off the task; an empty email clears every assignee.
+  // The menu stays open so several people can be picked in a row.
   const handleAssignTask = async (taskId, email) => {
     if (!projectId) return
-    setAssignDropdownTaskId(null)
     const task = tasks.find(t => t.id === taskId)
     if (!task) return
+    const current = getTaskAssignees(task)
+    let next
+    if (!email) {
+      next = []
+      setAssignDropdownTaskId(null)
+    } else if (current.some(e => e.toLowerCase() === email.toLowerCase())) {
+      next = current.filter(e => e.toLowerCase() !== email.toLowerCase())
+    } else {
+      next = [...current, email]
+    }
     const previousTasks = tasks
-    const updatedTasks = tasks.map(t => t.id === taskId ? { ...t, assignee: email || '' } : t)
+    const updatedTasks = tasks.map(t => t.id === taskId ? { ...t, assignees: next, assignee: next[0] || '' } : t)
     setTasks(updatedTasks)
     try {
       setAssigningTaskId(taskId)
@@ -1056,15 +1081,25 @@ const TaskItem = ({
 }) => {
   const assignWrapperRef = useRef(null)
   const skipBlurSaveRef = useRef(false)
-  const assigneeLabel = task.assignee && collaborators.find(c => (c.email || '').toLowerCase() === (task.assignee || '').toLowerCase())
-  const assigneeEmail = (task.assignee || '').trim()
-  const hasAssignee = !!assigneeEmail
-  // Name + photo of the assignee (when they are on the project and have set them).
-  const assigneeName = (assigneeLabel?.name || '').trim()
-  const assigneeShort = assigneeLabel?.label === 'Me'
-    ? 'Me'
-    : (assigneeName.split(/\s+/)[0] || assigneeEmail.split('@')[0]).slice(0, 14)
-  const assigneeTitle = assigneeName ? `${assigneeName} (${assigneeEmail})` : assigneeEmail
+  // Name + photo of each assignee (when they are on the project and have set them).
+  const assignees = getTaskAssignees(task).map(email => {
+    const collaborator = collaborators.find(c => (c.email || '').toLowerCase() === email.toLowerCase())
+    const name = (collaborator?.name || '').trim()
+    const short = collaborator?.label === 'Me'
+      ? 'Me'
+      : (name.split(/\s+/)[0] || email.split('@')[0]).slice(0, 14)
+    return { email, name, short, avatarKey: collaborator?.avatarKey, title: name ? `${name} (${email})` : email }
+  })
+  const hasAssignee = assignees.length > 0
+  const isAssigned = (email) => assignees.some(a => a.email.toLowerCase() === (email || '').toLowerCase())
+  const assigneeShort = assignees.length > 1 ? `${assignees[0].short} +${assignees.length - 1}` : assignees[0]?.short
+  const assigneeTitle = assignees.map(a => a.title).join(', ')
+  // Keep people who were assigned but are no longer collaborators, so they can still be removed.
+  const assignOptions = [
+    ...collaborators.map(c => ({ email: c.email, label: c.label || c.email })),
+    ...assignees.filter(a => !collaborators.some(c => (c.email || '').toLowerCase() === a.email.toLowerCase()))
+      .map(a => ({ email: a.email, label: a.email }))
+  ]
 
   useEffect(() => {
     if (!assignDropdownOpen || !onAssignDropdownClose) return
@@ -1157,25 +1192,30 @@ const TaskItem = ({
       {isShared && !isEditing && !isSelectionMode && (
         <div className="task-assign-wrapper" ref={assignWrapperRef}>
           {assignDropdownOpen && (
-            <div className="task-assign-dropdown" role="listbox">
+            <div className="task-assign-dropdown" role="listbox" aria-multiselectable="true">
               <button
                 type="button"
                 className="task-assign-option"
                 onClick={() => onAssign(task.id, '')}
                 role="option"
+                aria-selected={!hasAssignee}
+                disabled={isAssigning}
               >
+                <span className="task-assign-check" aria-hidden="true">{hasAssignee ? '' : '✓'}</span>
                 Unassigned
               </button>
-              {collaborators.map(c => (
+              {assignOptions.map(o => (
                 <button
-                  key={c.email}
+                  key={o.email}
                   type="button"
-                  className="task-assign-option"
-                  onClick={() => onAssign(task.id, c.email)}
+                  className={`task-assign-option${isAssigned(o.email) ? ' task-assign-option--selected' : ''}`}
+                  onClick={() => onAssign(task.id, o.email)}
                   role="option"
+                  aria-selected={isAssigned(o.email)}
                   disabled={isAssigning}
                 >
-                  {c.label || c.email}
+                  <span className="task-assign-check" aria-hidden="true">{isAssigned(o.email) ? '✓' : ''}</span>
+                  {o.label}
                 </button>
               ))}
             </div>
@@ -1191,7 +1231,11 @@ const TaskItem = ({
           >
             {hasAssignee ? (
               <>
-                <Avatar name={assigneeName} email={assigneeEmail} avatarKey={assigneeLabel?.avatarKey} size={22} />
+                <span className="task-assign-avatars">
+                  {assignees.slice(0, 3).map(a => (
+                    <Avatar key={a.email} name={a.name} email={a.email} avatarKey={a.avatarKey} size={22} />
+                  ))}
+                </span>
                 <span className="task-assign-name">{assigneeShort}</span>
               </>
             ) : '👤'}
