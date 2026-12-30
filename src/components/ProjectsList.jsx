@@ -243,6 +243,8 @@ function ProjectsList() {
       await fetchProjects()
     } catch (err) {
       console.error('Failed to accept collaboration:', err)
+      // The invite may have been handled elsewhere or withdrawn: refresh so a stale card disappears.
+      await fetchProjects({ showLoading: false })
     } finally {
       setRespondingToRequest(null)
     }
@@ -255,6 +257,7 @@ function ProjectsList() {
       setPendingCollaborationRequests(prev => prev.filter(r => r.projectId !== projectId))
     } catch (err) {
       console.error('Failed to decline collaboration:', err)
+      await fetchProjects({ showLoading: false })
     } finally {
       setRespondingToRequest(null)
     }
