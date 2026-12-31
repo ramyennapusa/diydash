@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import ProjectTasks from './ProjectTasks'
 import apiClient from '../services/api'
 
@@ -48,6 +48,48 @@ describe('ProjectTasks Component', () => {
       apiClient.addTask.mockReset()
     })
 
+    const dialog = () => within(screen.getByRole('dialog'))
+    const skipDetails = () => fireEvent.click(dialog().getByRole('button', { name: 'Skip' }))
+
+    test('asks for optional detail first and sends it with the description', async () => {
+      apiClient.generateTasks.mockResolvedValue({ tasks: ['Measure balcony'] })
+      render(<ProjectTasks tasks={mockTasks} projectId="p1" projectTitle="Balcony garden" projectDescription="Herbs" />)
+
+      fireEvent.click(screen.getByRole('button', { name: /Suggest tasks/ }))
+      expect(apiClient.generateTasks).not.toHaveBeenCalled()
+      expect(dialog().getByText('Herbs')).toBeInTheDocument()
+
+      fireEvent.change(dialog().getByLabelText(/Add more detail/), { target: { value: '  small, under $100 ' } })
+      expect(dialog().queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
+      fireEvent.click(dialog().getByRole('button', { name: /Suggest tasks/ }))
+      expect(apiClient.generateTasks).toHaveBeenCalledWith('Balcony garden', 'Herbs\nMore detail: small, under $100')
+      await screen.findByText('Measure balcony')
+
+      // Regenerate keeps the detail; Edit details goes back with the text kept
+      fireEvent.click(dialog().getByRole('button', { name: /Regenerate/ }))
+      expect(apiClient.generateTasks).toHaveBeenLastCalledWith('Balcony garden', 'Herbs\nMore detail: small, under $100')
+      await screen.findByText('Measure balcony')
+      fireEvent.click(dialog().getByRole('button', { name: /Edit details/ }))
+      expect(dialog().getByLabelText(/Add more detail/)).toHaveValue('  small, under $100 ')
+    })
+
+    test('detail alone is sent when there is no description, and Skip sends nothing extra', async () => {
+      apiClient.generateTasks.mockResolvedValue({ tasks: ['Pick colours'] })
+      const { unmount } = render(<ProjectTasks tasks={mockTasks} projectId="p1" projectTitle="Paint" />)
+      fireEvent.click(screen.getByRole('button', { name: /Suggest tasks/ }))
+      fireEvent.change(dialog().getByLabelText(/Add more detail/), { target: { value: 'Kids room' } })
+      fireEvent.click(dialog().getByRole('button', { name: /Suggest tasks/ }))
+      expect(apiClient.generateTasks).toHaveBeenCalledWith('Paint', 'Kids room')
+      await screen.findByText('Pick colours')
+      unmount()
+
+      render(<ProjectTasks tasks={mockTasks} projectId="p1" projectTitle="Paint" />)
+      fireEvent.click(screen.getByRole('button', { name: /Suggest tasks/ }))
+      skipDetails()
+      expect(apiClient.generateTasks).toHaveBeenLastCalledWith('Paint', '')
+      await screen.findByText('Pick colours')
+    })
+
     test('is not shown in demo mode', () => {
       render(<ProjectTasks tasks={mockTasks} projectId="p1" projectTitle="Deck" isDemo />)
       expect(screen.queryByText(/Suggest tasks/)).not.toBeInTheDocument()
@@ -67,6 +109,7 @@ describe('ProjectTasks Component', () => {
       )
 
       fireEvent.click(screen.getByRole('button', { name: /Suggest tasks/ }))
+      skipDetails()
       expect(apiClient.generateTasks).toHaveBeenCalledWith('Build a deck', 'Backyard')
 
       // Existing "Task 1" and the duplicate "buy lumber" are filtered out
@@ -90,6 +133,7 @@ describe('ProjectTasks Component', () => {
 
       // Empty project: button lives in the empty state (after the initial task fetch)
       fireEvent.click(await screen.findByRole('button', { name: /Suggest tasks/ }))
+      skipDetails()
       await screen.findByText('Could not generate tasks. Please try again.')
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
       expect(await screen.findByText('Prime walls')).toBeInTheDocument()

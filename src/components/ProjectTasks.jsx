@@ -48,6 +48,9 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
   const [suggestError, setSuggestError] = useState(null)
   const [addingSuggestions, setAddingSuggestions] = useState(false)
   const suggestRequestRef = useRef(0)
+  // Optional extra context typed before suggesting; used only while the modal is open.
+  const [suggestDetail, setSuggestDetail] = useState('')
+  const [suggestStep, setSuggestStep] = useState('details')
   const editorRef = useRef(null)
 
   // Return focus to the task input after each task is saved
@@ -205,12 +208,22 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
   }
 
   // --- AI task suggestions (mirrors the iPhone app's "Suggest tasks" sheet) ---
+  // Project description plus the optional extra detail, sent as one description.
+  const combinedSuggestDescription = () => {
+    const description = (projectDescription || '').trim()
+    const detail = suggestDetail.trim()
+    if (!description) return detail
+    if (!detail) return description
+    return `${description}\nMore detail: ${detail}`
+  }
+
   const loadSuggestions = async () => {
     const requestId = ++suggestRequestRef.current
+    setSuggestStep('results')
     setLoadingSuggestions(true)
     setSuggestError(null)
     try {
-      const result = await apiClient.generateTasks(projectTitle.trim(), (projectDescription || '').trim())
+      const result = await apiClient.generateTasks(projectTitle.trim(), combinedSuggestDescription())
       if (requestId !== suggestRequestRef.current) return
       // Drop blanks, duplicates, and anything already in the task list
       const existing = new Set(tasks.map(t => normalizeTaskTitle(t.title)))
@@ -240,8 +253,10 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
     if (!projectTitle.trim() || isDemo) return
     setSuggestions([])
     setSelectedSuggestions(new Set())
+    setSuggestDetail('')
+    setSuggestStep('details')
+    setSuggestError(null)
     setShowSuggestModal(true)
-    loadSuggestions()
   }
 
   const handleCloseSuggestModal = () => {
@@ -339,7 +354,42 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
         aria-labelledby="suggest-tasks-title"
       >
         <h2 id="suggest-tasks-title" className="suggest-tasks-title">Suggest Tasks</h2>
-        {loadingSuggestions ? (
+        {suggestStep === 'details' ? (
+          <div className="suggest-tasks-details">
+            <label htmlFor="suggest-tasks-detail" className="suggest-tasks-detail-label">
+              Add more detail <span className="suggest-tasks-optional">(optional)</span>
+            </label>
+            <textarea
+              id="suggest-tasks-detail"
+              className="suggest-tasks-detail-input"
+              value={suggestDetail}
+              onChange={(e) => setSuggestDetail(e.target.value)}
+              placeholder="e.g. budget, style, room size, materials you already have"
+              maxLength={500}
+              rows={4}
+              autoFocus
+            />
+            <p className="suggest-tasks-hint">
+              Helps tailor ideas for “{projectTitle.trim()}”. It isn't saved to the project.
+            </p>
+            {(projectDescription || '').trim() && (
+              <div className="suggest-tasks-existing">
+                <span className="suggest-tasks-existing-label">Already included from the description</span>
+                <p>{projectDescription.trim()}</p>
+              </div>
+            )}
+            <div className="suggest-tasks-detail-actions">
+              <button type="button" className="tasks-suggest-btn" onClick={loadSuggestions}>
+                ✨ Suggest tasks
+              </button>
+              {!suggestDetail.trim() && (
+                <button type="button" className="suggest-tasks-regenerate" onClick={loadSuggestions}>
+                  Skip
+                </button>
+              )}
+            </div>
+          </div>
+        ) : loadingSuggestions ? (
           <div className="suggest-tasks-status">
             <div className="loading-spinner"></div>
             <p>Generating task ideas…</p>
@@ -374,9 +424,14 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
               ))}
             </div>
             <p className="suggest-tasks-hint">Uncheck any you don't want.</p>
-            <button type="button" className="suggest-tasks-regenerate" onClick={loadSuggestions}>
-              ↻ Regenerate
-            </button>
+            <div className="suggest-tasks-result-actions">
+              <button type="button" className="suggest-tasks-regenerate" onClick={loadSuggestions}>
+                ↻ Regenerate
+              </button>
+              <button type="button" className="suggest-tasks-regenerate" onClick={() => setSuggestStep('details')}>
+                ✎ {suggestDetail.trim() ? 'Edit details' : 'Add details'}
+              </button>
+            </div>
           </>
         )}
         <div className="completion-modal-actions">
@@ -384,7 +439,7 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
             type="button"
             className="completion-button completion-button-primary"
             onClick={handleAddSuggestedTasks}
-            disabled={loadingSuggestions || selectedSuggestions.size === 0}
+            disabled={suggestStep === 'details' || loadingSuggestions || selectedSuggestions.size === 0}
           >
             {selectedSuggestions.size > 0 ? `Add (${selectedSuggestions.size})` : 'Add'}
           </button>
