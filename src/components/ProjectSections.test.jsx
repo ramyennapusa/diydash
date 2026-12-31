@@ -132,6 +132,50 @@ describe('ProjectBudget', () => {
     expect(patch.budget.expenses[2]).toMatchObject({ name: 'Tiles', amount: 75.5, paid: false })
   })
 
+  test('attaches a receipt to a new expense', async () => {
+    apiClient.getProject.mockResolvedValueOnce({ budget })
+    apiClient.uploadDocument.mockResolvedValueOnce({ id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: 'tiles.jpg', kind: 'receipt' })
+    render(<ProjectBudget budget={budget} projectId="p1" canEdit onUpdate={jest.fn()} />)
+    fireEvent.click(screen.getByLabelText('Add expense'))
+    fireEvent.change(screen.getByLabelText('Expense name'), { target: { value: 'Tiles' } })
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '80' } })
+    const file = new File(['x'], 'tiles.jpg', { type: 'image/jpeg' })
+    fireEvent.change(screen.getByLabelText('Add receipt'), { target: { files: [file] } })
+    await waitFor(() => expect(screen.getByText('tiles.jpg')).toBeInTheDocument())
+    expect(apiClient.uploadDocument).toHaveBeenCalledWith('p1', file, { kind: 'receipt' })
+    fireEvent.click(screen.getByText('Save'))
+    await waitFor(() => expect(apiClient.updateProject).toHaveBeenCalled())
+    const [, patch] = apiClient.updateProject.mock.calls[0]
+    expect(patch.budget.expenses[2]).toMatchObject({ name: 'Tiles', receiptId: '0f8fad5b-d9cb-469f-a165-70867728950e' })
+    expect(apiClient.deleteDocument).not.toHaveBeenCalled()
+  })
+
+  test('rejects receipts that are not a photo or PDF', async () => {
+    render(<ProjectBudget budget={budget} projectId="p1" canEdit />)
+    fireEvent.click(screen.getByLabelText('Add expense'))
+    const file = new File(['x'], 'quote.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+    fireEvent.change(screen.getByLabelText('Add receipt'), { target: { files: [file] } })
+    expect(await screen.findByText(/photo .* or a PDF/)).toBeInTheDocument()
+    expect(apiClient.uploadDocument).not.toHaveBeenCalled()
+  })
+
+  test('cancelling removes a receipt uploaded in the form', async () => {
+    apiClient.uploadDocument.mockResolvedValueOnce({ id: 'r-new', name: 'r.pdf', kind: 'receipt' })
+    render(<ProjectBudget budget={budget} projectId="p1" canEdit onUpdate={jest.fn()} />)
+    fireEvent.click(screen.getByLabelText('Add expense'))
+    fireEvent.change(screen.getByLabelText('Add receipt'), { target: { files: [new File(['x'], 'r.pdf', { type: 'application/pdf' })] } })
+    await waitFor(() => expect(screen.getByText('r.pdf')).toBeInTheDocument())
+    fireEvent.click(screen.getByText('Cancel'))
+    await waitFor(() => expect(apiClient.deleteDocument).toHaveBeenCalledWith('p1', 'r-new'))
+    expect(apiClient.updateProject).not.toHaveBeenCalled()
+  })
+
+  test('shows a receipt link on expenses that have one', () => {
+    const withReceipt = { ...budget, expenses: [{ id: 'e1', name: 'Paint', amount: 120, paid: true, receiptId: 'r1' }] }
+    render(<ProjectBudget budget={withReceipt} projectId="p1" />)
+    expect(screen.getByLabelText('View receipt for Paint')).toBeInTheDocument()
+  })
+
   test('toggles paid', async () => {
     apiClient.getProject.mockResolvedValueOnce({ budget })
     render(<ProjectBudget budget={budget} projectId="p1" canEdit onUpdate={jest.fn()} />)

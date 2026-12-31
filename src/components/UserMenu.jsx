@@ -69,7 +69,7 @@ function UserMenu({ user, onLogout }) {
           </button>
           <div className="user-menu-divider" />
           <button type="button" className="user-menu-item" role="menuitem" onClick={handleAccountClick}>
-            Account settings
+            Settings
           </button>
           <button type="button" className="user-menu-item" role="menuitem" onClick={handleSupportClick}>
             Support

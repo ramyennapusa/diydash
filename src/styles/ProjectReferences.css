@@ -16,12 +16,12 @@
 .references-header h3 {
   font-size: 1.5rem;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   margin-bottom: 0.5rem;
 }
 
 .references-header p {
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
   font-size: 1rem;
   margin: 0;
 }
@@ -55,7 +55,7 @@
 
 .empty-state {
   text-align: center;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
 }
 
 .empty-icon {
@@ -68,7 +68,7 @@
   font-size: 1.25rem;
   font-weight: 600;
   margin-bottom: 0.5rem;
-  color: #374151;
+  color: var(--dk-ink, #374151);
 }
 
 .empty-state p {
@@ -105,16 +105,16 @@
 .type-filter label {
   font-size: 0.875rem;
   font-weight: 500;
-  color: #374151;
+  color: var(--dk-ink, #374151);
 }
 
 .type-select {
   padding: 0.5rem 1rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--dk-line, #d1d5db);
   border-radius: 0.5rem;
-  background: white;
+  background: var(--dk-surface, white);
   font-size: 0.875rem;
-  color: #374151;
+  color: var(--dk-ink, #374151);
   cursor: pointer;
   transition: all 0.3s ease;
   min-width: 200px;
@@ -141,12 +141,12 @@
   grid-column: 1 / -1;
   text-align: center;
   padding: 2rem;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
 }
 
 /* Reference Card */
 .reference-card {
-  background: white;
+  background: var(--dk-surface, white);
   border-radius: 0.75rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   padding: 1.5rem;
@@ -203,24 +203,24 @@
 .edit-button:hover,
 .delete-button:hover {
   opacity: 1;
-  background: #f3f4f6;
+  background: var(--dk-surface-2, #f3f4f6);
 }
 
 .delete-button:hover {
-  background: #fee2e2;
+  background: var(--dk-surface-3, #fee2e2);
 }
 
 .reference-title {
   font-size: 1.125rem;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   margin: 0 0 0.75rem 0;
   line-height: 1.4;
 }
 
 .reference-description {
   font-size: 0.875rem;
-  color: #4b5563;
+  color: var(--dk-ink-2, #4b5563);
   line-height: 1.5;
   margin: 0 0 0.75rem 0;
 }
@@ -249,7 +249,7 @@
 
 .reference-date {
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: var(--dk-ink-3, #9ca3af);
   margin: 0.75rem 0 0 0;
 }
 
@@ -275,7 +275,7 @@
 }
 
 .form-modal {
-  background: white;
+  background: var(--dk-surface, white);
   border-radius: 0.75rem;
   width: 100%;
   max-width: 500px;
@@ -301,13 +301,13 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--dk-line, #e5e7eb);
 }
 
 .form-header h3 {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   margin: 0;
 }
 
@@ -315,7 +315,7 @@
   background: transparent;
   border: none;
   font-size: 1.5rem;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
   cursor: pointer;
   padding: 0;
   width: 32px;
@@ -328,8 +328,8 @@
 }
 
 .close-button:hover {
-  background: #f3f4f6;
-  color: #1f2937;
+  background: var(--dk-surface-2, #f3f4f6);
+  color: var(--dk-ink, #1f2937);
 }
 
 .reference-form {
@@ -337,7 +337,7 @@
 }
 
 .form-error {
-  background: #fee2e2;
+  background: var(--dk-surface-3, #fee2e2);
   color: #dc2626;
   padding: 0.75rem;
   border-radius: 0.5rem;
@@ -353,7 +353,7 @@
   display: block;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #374151;
+  color: var(--dk-ink, #374151);
   margin-bottom: 0.5rem;
 }
 
@@ -362,10 +362,10 @@
 .form-group select {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--dk-line, #d1d5db);
   border-radius: 0.5rem;
   font-size: 0.875rem;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   transition: all 0.2s ease;
   font-family: inherit;
 }
@@ -402,12 +402,12 @@
 }
 
 .cancel-button {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--dk-surface-2, #f3f4f6);
+  color: var(--dk-ink, #374151);
 }
 
 .cancel-button:hover {
-  background: #e5e7eb;
+  background: var(--dk-surface-3, #e5e7eb);
 }
 
 .submit-button {
@@ -498,7 +498,7 @@
 .select-items-link {
   background: none;
   border: none;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -515,7 +515,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  background: #fff7ed;
+  background: var(--dk-surface-2, #fff7ed);
   border: 1px solid #f59e0b;
   border-radius: 0.5rem;
   padding: 0.625rem 1rem;
@@ -526,7 +526,7 @@
 .items-selection-count {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #92400e;
+  color: var(--dk-accent-text, #92400e);
 }
 
 .items-selection-actions {
@@ -551,12 +551,12 @@
 }
 
 .selection-bar-btn--secondary {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--dk-surface-2, #f3f4f6);
+  color: var(--dk-ink, #374151);
 }
 
 .selection-bar-btn--secondary:hover:not(:disabled) {
-  background: #e5e7eb;
+  background: var(--dk-surface-3, #e5e7eb);
 }
 
 .selection-bar-btn--danger {
@@ -570,27 +570,27 @@
 
 .selection-bar-btn--cancel {
   background: transparent;
-  color: #6b7280;
-  border: 1px solid #d1d5db;
+  color: var(--dk-ink-2, #6b7280);
+  border: 1px solid var(--dk-line, #d1d5db);
 }
 
 .selection-bar-btn--cancel:hover:not(:disabled) {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--dk-surface-2, #f3f4f6);
+  color: var(--dk-ink, #374151);
 }
 
 .reference-card--selected {
   outline: 2.5px solid #b18458;
   outline-offset: 2px;
-  background: #fffbf5;
+  background: var(--dk-surface-2, #fffbf5);
 }
 
 .item-select-checkbox {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid #d1d5db;
-  background: white;
+  border: 2px solid var(--dk-line, #d1d5db);
+  background: var(--dk-surface, white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -670,5 +670,5 @@
   padding: 0;
 }
 .project-references .reference-actions button:hover { background: var(--d2d-surface-muted); color: var(--d2d-ink); }
-.project-references .reference-actions .delete-button:hover { background: #fdecea; color: #c0392b; }
+.project-references .reference-actions .delete-button:hover { background: var(--dk-surface-2, #fdecea); color: #c0392b; }
 .project-references .reference-card--selected { border-color: var(--diy-primary); background: rgba(177, 132, 88, 0.05); }

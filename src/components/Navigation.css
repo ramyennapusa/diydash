@@ -6,8 +6,8 @@
   padding: 0 32px;
   height: 60px;
   flex-shrink: 0;
-  background: #fdfbf7;
-  border-bottom: 1px solid rgba(34, 32, 28, 0.08);
+  background: var(--dk-page, #fdfbf7);
+  border-bottom: 1px solid var(--dk-line, rgba(34, 32, 28, 0.08));
   position: sticky;
   top: 0;
   z-index: 100;
@@ -33,7 +33,7 @@
   margin: 0;
   font-size: 1.3rem;
   font-weight: 700;
-  color: #22201c;
+  color: var(--dk-ink, #22201c);
   letter-spacing: -0.01em;
 }
 
@@ -43,11 +43,11 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
-  color: #6f6a62;
+  color: var(--dk-ink-2, #6f6a62);
 }
 
 .breadcrumb-link {
-  color: #6f6a62;
+  color: var(--dk-ink-2, #6f6a62);
   text-decoration: none;
   transition: opacity 0.2s ease;
 }
@@ -58,12 +58,12 @@
 }
 
 .breadcrumb-separator {
-  color: #6f6a62;
+  color: var(--dk-ink-2, #6f6a62);
   font-weight: 400;
 }
 
 .breadcrumb-current {
-  color: #6f6a62;
+  color: var(--dk-ink-2, #6f6a62);
   font-weight: 500;
   max-width: 200px;
   overflow: hidden;

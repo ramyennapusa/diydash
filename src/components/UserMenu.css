@@ -55,7 +55,7 @@
   right: 0;
   min-width: 220px;
   padding: 0.5rem 0;
-  background: #fff;
+  background: var(--dk-surface, #fff);
   border: 1px solid var(--diy-gray-200, #e9ecef);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);

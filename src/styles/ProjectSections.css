@@ -35,7 +35,7 @@
 
 .section-secondary-button {
   background: transparent;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--dk-line, rgba(0, 0, 0, 0.15));
   border-radius: 999px;
   padding: 8px 16px;
   font-size: 0.9rem;
@@ -61,7 +61,7 @@
 .section-spacer { flex: 1; }
 
 .section-error {
-  background: #fdecea;
+  background: var(--dk-surface-2, #fdecea);
   color: #b42318;
   border-radius: 8px;
   padding: 8px 12px;
@@ -116,7 +116,7 @@
   height: 100%;
   text-align: left;
   background: var(--diy-bg-secondary);
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--dk-line, rgba(0, 0, 0, 0.05));
   border-radius: 12px;
   padding: 14px;
   cursor: pointer;
@@ -140,7 +140,7 @@
   font-size: 1.2rem;
   font-weight: 600;
   border: none;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid var(--dk-line, rgba(0, 0, 0, 0.1));
   background: transparent;
   padding: 6px 0;
   outline: none;
@@ -192,8 +192,8 @@
   cursor: pointer;
   font-size: 1rem;
 }
-.section-icon-button:hover { background: rgba(0, 0, 0, 0.06); }
-.section-icon-button--danger:hover { background: #fdecea; }
+.section-icon-button:hover { background: var(--dk-hover, rgba(0, 0, 0, 0.06)); }
+.section-icon-button--danger:hover { background: var(--dk-surface-2, #fdecea); }
 
 /* Budget */
 .budget-summary {
@@ -210,7 +210,7 @@
 .budget-spent { font-size: 1.6rem; font-weight: 700; color: var(--diy-text-primary); }
 .budget-remaining { font-size: 1.25rem; font-weight: 600; color: #5f8a74; }
 .budget-over { color: #c0392b !important; }
-.budget-bar { height: 6px; background: rgba(0, 0, 0, 0.08); border-radius: 999px; overflow: hidden; }
+.budget-bar { height: 6px; background: var(--dk-hover, rgba(0, 0, 0, 0.08)); border-radius: 999px; overflow: hidden; }
 .budget-bar-fill { height: 100%; background: var(--diy-primary); border-radius: 999px; transition: width 0.3s ease; }
 .budget-bar-fill--over { background: #c0392b; }
 .budget-footer { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--diy-text-secondary); }
@@ -220,11 +220,11 @@
 .expense-form input:not([type='checkbox']) {
   flex: 1;
   min-width: 140px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--dk-line, rgba(0, 0, 0, 0.15));
   border-radius: 8px;
   padding: 8px 10px;
   font: inherit;
-  background: #fff;
+  background: var(--dk-surface, #fff);
 }
 .expense-form { background: var(--diy-bg-secondary); border-radius: 12px; padding: 12px; }
 .expense-form-actions { display: flex; align-items: center; gap: 8px; width: 100%; }
@@ -242,7 +242,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1.5px solid rgba(0, 0, 0, 0.3);
+  border: 1.5px solid var(--dk-line-strong, rgba(0, 0, 0, 0.3));
   background: transparent;
   color: #fff;
   font-size: 0.75rem;
@@ -288,14 +288,14 @@
 
 /* ---- Match the other tabs: white lists, line icons ---- */
 .section-tab .section-tab-header { min-height: 38px; }
-.note-card { background: #fff; border-color: var(--d2d-line); }
+.note-card { background: var(--dk-surface, #fff); border-color: var(--d2d-line); }
 .note-card:hover { border-color: var(--d2d-line-strong); box-shadow: 0 8px 24px rgba(60, 40, 20, 0.08); }
 .note-card-title { font-family: 'Source Sans 3', system-ui, sans-serif; }
 
 .documents-list,
 .expenses-list {
   gap: 0;
-  background: #fff;
+  background: var(--dk-surface, #fff);
   border: 1px solid var(--d2d-line);
   border-radius: 14px;
   overflow: hidden;
@@ -305,7 +305,7 @@
 .document-row + .document-row,
 .expense-row + .expense-row { border-top: 1px solid var(--d2d-line); }
 .document-row:hover,
-.expense-row:hover { background: #fcfaf6; }
+.expense-row:hover { background: var(--dk-page, #fcfaf6); }
 
 .document-icon {
   width: 40px;
@@ -341,13 +341,13 @@
 .document-icon--slides em { background: #d4772c; }
 .section-icon-button { display: grid; place-items: center; color: var(--d2d-ink-muted); border-radius: 50%; }
 .section-icon-button:hover { background: var(--d2d-surface-muted); color: var(--d2d-ink); }
-.section-icon-button--danger:hover { background: #fdecea; color: #c0392b; }
+.section-icon-button--danger:hover { background: var(--dk-surface-2, #fdecea); color: #c0392b; }
 
-.budget-summary { background: #fff; border: 1px solid var(--d2d-line); }
+.budget-summary { background: var(--dk-surface, #fff); border: 1px solid var(--d2d-line); }
 .budget-spent { color: var(--d2d-ink); }
 .expense-check { display: grid; place-items: center; }
 .expense-amount { color: var(--d2d-ink); }
-.expense-form { background: #fff; border: 1px solid var(--d2d-line); }
+.expense-form { background: var(--dk-surface, #fff); border: 1px solid var(--d2d-line); }
 
 /* Single project note */
 .note-single .note-single-body {
@@ -358,7 +358,7 @@
   padding: 16px 18px;
   border: 1px solid var(--d2d-line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--dk-surface, #fff);
   color: var(--d2d-ink);
   font: inherit;
   font-size: 1rem;
@@ -371,3 +371,36 @@
   box-shadow: 0 0 0 3px rgba(177, 132, 88, 0.15);
 }
 .note-single .note-single-body[readonly] { background: var(--d2d-surface-muted); }
+
+/* Expense receipts */
+.expense-receipt { display: flex; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap; }
+.expense-receipt-add {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  color: var(--diy-primary, #b18458); font-weight: 600; font-size: 0.9rem;
+}
+.expense-receipt-add input[type='file'] { display: none; }
+.expense-receipt-hint { color: var(--d2d-ink-faint); font-weight: 400; }
+.expense-receipt-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 70%;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--d2d-line);
+  background: var(--d2d-surface-muted); color: var(--d2d-ink); font-size: 0.85rem; cursor: pointer;
+}
+.expense-receipt-chip:hover { background: var(--d2d-surface-muted); border-color: var(--d2d-line-strong); }
+.expense-receipt-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.expense-receipt-remove {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%;
+  border: none; background: transparent; color: var(--d2d-ink-muted); cursor: pointer;
+}
+.expense-receipt-remove:hover { background: var(--d2d-surface-muted); color: var(--d2d-ink); }
+.expense-receipt-status { color: var(--d2d-ink-muted); font-size: 0.9rem; }
+.expense-receipt-error { color: #c0392b; font-size: 0.85rem; width: 100%; }
+.expense-receipt-link {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+  border: none; background: transparent; color: var(--diy-primary, #b18458); cursor: pointer; flex-shrink: 0;
+}
+.expense-receipt-link:hover { background: var(--d2d-surface-muted); }
+.expense-receipt-link:disabled { opacity: 0.5; cursor: progress; }
+/* The expense name is a button: don't pick up the global brown button hover. */
+.expense-main:hover,
+.expense-main:focus,
+.expense-main:active { background: transparent; color: inherit; }

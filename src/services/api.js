@@ -144,11 +144,13 @@ class Draft2DoneAPI {
   }
 
   // Documents: private files. Upload goes straight to storage with a short-lived link.
-  async uploadDocument(projectId, file) {
+  // kind: 'receipt' for budget receipts (images / PDF, hidden from the Documents tab).
+  async uploadDocument(projectId, file, { kind } = {}) {
     const contentType = documentContentType(file.name) || file.type;
+    const extra = kind ? { kind } : {};
     const ticket = await this.request(`/projects/${projectId}/documents`, {
       method: 'POST',
-      body: JSON.stringify({ action: 'upload-url', name: file.name, contentType, size: file.size }),
+      body: JSON.stringify({ action: 'upload-url', name: file.name, contentType, size: file.size, ...extra }),
     });
     const put = await fetch(ticket.uploadUrl, {
       method: 'PUT',
@@ -158,7 +160,7 @@ class Draft2DoneAPI {
     if (!put.ok) throw new Error('Upload failed. Please try again.');
     const res = await this.request(`/projects/${projectId}/documents`, {
       method: 'POST',
-      body: JSON.stringify({ action: 'confirm', documentId: ticket.documentId, name: file.name, contentType }),
+      body: JSON.stringify({ action: 'confirm', documentId: ticket.documentId, name: file.name, contentType, ...extra }),
     });
     return res.document;
   }

@@ -35,8 +35,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
   
   /* Use Draft2Done color scheme */
-  background-color: #fdfbf7;
-  color: #22201c;
+  background-color: var(--dk-page, #fdfbf7);
+  color: var(--dk-ink, #22201c);
 }
 
 /* Typography Base Styles: serif for page titles only, clean sans for everything else */
@@ -45,7 +45,7 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
   line-height: 1.25;
   margin-bottom: 0.5em;
-  color: #22201c;
+  color: var(--dk-ink, #22201c);
 }
 h1, h2 {
   font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
@@ -53,7 +53,7 @@ h1, h2 {
 
 p {
   margin-bottom: 1rem;
-  color: #000000;
+  color: var(--dk-ink, #000000);
 }
 
 /* Link Styles */
@@ -82,7 +82,7 @@ ul, ol {
 
 li {
   margin-bottom: 0.25rem;
-  color: #000000;
+  color: var(--dk-ink, #000000);
 }
 
 /* Form Elements Base Styles */
@@ -93,11 +93,11 @@ input, textarea, select, button {
 }
 
 input, textarea, select {
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--dk-line, #dee2e6);
   border-radius: 4px;
   padding: 0.5rem 0.75rem;
-  background-color: #ffffff;
-  color: #2c3e50;
+  background-color: var(--dk-surface, #ffffff);
+  color: var(--dk-ink, #2c3e50);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -150,13 +150,13 @@ table {
 th, td {
   padding: 0.75rem;
   text-align: left;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--dk-line, #dee2e6);
 }
 
 th {
   font-weight: 600;
-  color: #2c3e50;
-  background-color: #f8f9fa;
+  color: var(--dk-ink, #2c3e50);
+  background-color: var(--dk-surface-2, #f8f9fa);
 }
 
 /* Code Styles */
@@ -166,14 +166,14 @@ code, pre {
 }
 
 code {
-  background-color: #f8f9fa;
+  background-color: var(--dk-surface-2, #f8f9fa);
   padding: 0.125rem 0.25rem;
   border-radius: 3px;
   color: #e83e8c;
 }
 
 pre {
-  background-color: #f8f9fa;
+  background-color: var(--dk-surface-2, #f8f9fa);
   padding: 1rem;
   border-radius: 4px;
   overflow-x: auto;
@@ -218,7 +218,7 @@ pre code {
 /* High contrast mode support */
 @media (prefers-contrast: high) {
   body {
-    background-color: white;
+    background-color: var(--dk-surface, white);
     color: black;
   }
   

@@ -989,7 +989,7 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
           )}
           {activeTab === 'documents' && (
             <ProjectDocuments
-              documents={project.documents || []}
+              documents={(project.documents || []).filter(d => d.kind !== 'receipt')}
               projectId={project.id}
               onUpdate={fetchProject}
               isDemo={isDemo}
@@ -1001,6 +1001,7 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
           {activeTab === 'budget' && (
             <ProjectBudget
               budget={project.budget || null}
+              documents={project.documents || []}
               projectId={project.id}
               onUpdate={fetchProject}
               isDemo={isDemo}

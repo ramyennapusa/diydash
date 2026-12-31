@@ -13,12 +13,12 @@
 .videos-header h3 {
   font-size: 1.5rem;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   margin-bottom: 0.5rem;
 }
 
 .videos-header p {
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
   font-size: 1rem;
 }
 
@@ -32,7 +32,7 @@
 
 .empty-state {
   text-align: center;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
 }
 
 .empty-icon {
@@ -45,7 +45,7 @@
   font-size: 1.25rem;
   font-weight: 600;
   margin-bottom: 0.5rem;
-  color: #374151;
+  color: var(--dk-ink, #374151);
 }
 
 .empty-state p {
@@ -63,16 +63,16 @@
 .type-filter label {
   font-size: 0.875rem;
   font-weight: 500;
-  color: #374151;
+  color: var(--dk-ink, #374151);
 }
 
 .type-select {
   padding: 0.5rem 1rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--dk-line, #d1d5db);
   border-radius: 0.5rem;
-  background: white;
+  background: var(--dk-surface, white);
   font-size: 0.875rem;
-  color: #374151;
+  color: var(--dk-ink, #374151);
   cursor: pointer;
   transition: all 0.3s ease;
 }
@@ -103,10 +103,10 @@
   gap: 0.5rem;
   font-size: 1.125rem;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   margin-bottom: 1rem;
   padding-bottom: 0.5rem;
-  border-bottom: 2px solid #e5e7eb;
+  border-bottom: 2px solid var(--dk-line, #e5e7eb);
 }
 
 .type-icon {
@@ -115,7 +115,7 @@
 
 .type-count {
   font-size: 0.875rem;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
   font-weight: 400;
 }
 
@@ -127,7 +127,7 @@
 
 /* Video Card */
 .video-card {
-  background: white;
+  background: var(--dk-surface, white);
   border-radius: 0.75rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   overflow: hidden;
@@ -145,7 +145,7 @@
   width: 100%;
   height: 180px;
   overflow: hidden;
-  background: #f3f4f6;
+  background: var(--dk-surface-2, #f3f4f6);
 }
 
 .video-thumbnail {
@@ -170,8 +170,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #f9fafb;
-  color: #6b7280;
+  background: var(--dk-surface-2, #f9fafb);
+  color: var(--dk-ink-2, #6b7280);
 }
 
 .error-icon {
@@ -204,8 +204,8 @@
 }
 
 .play-button {
-  background: rgba(255, 255, 255, 0.9);
-  color: #1f2937;
+  background: var(--dk-surface, rgba(255, 255, 255, 0.9));
+  color: var(--dk-ink, #1f2937);
   border: none;
   padding: 0.75rem 1.5rem;
   border-radius: 2rem;
@@ -220,7 +220,7 @@
 }
 
 .play-button:hover {
-  background: white;
+  background: var(--dk-surface, white);
   transform: scale(1.05);
 }
 
@@ -263,7 +263,7 @@
 .video-card-title {
   font-size: 1rem;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   margin: 0 0 0.5rem 0;
   line-height: 1.4;
   display: -webkit-box;
@@ -274,7 +274,7 @@
 
 .video-card-description {
   font-size: 0.875rem;
-  color: #4b5563;
+  color: var(--dk-ink-2, #4b5563);
   line-height: 1.4;
   margin: 0;
   display: -webkit-box;
@@ -308,7 +308,7 @@
   position: relative;
   max-width: 90vw;
   max-height: 90vh;
-  background: white;
+  background: var(--dk-surface, white);
   border-radius: 0.75rem;
   overflow: hidden;
   animation: slideIn 0.3s ease;
@@ -367,7 +367,7 @@
 /* Video Info in Modal */
 .video-info {
   padding: 1.5rem;
-  background: white;
+  background: var(--dk-surface, white);
 }
 
 .video-type {
@@ -391,7 +391,7 @@
 .video-duration {
   margin-left: auto;
   font-size: 0.875rem;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -400,14 +400,14 @@
 .video-title {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   margin: 0 0 0.5rem 0;
   line-height: 1.4;
 }
 
 .video-description {
   font-size: 1rem;
-  color: #4b5563;
+  color: var(--dk-ink-2, #4b5563);
   line-height: 1.5;
   margin: 0;
 }
@@ -535,7 +535,7 @@
 }
 
 .upload-modal {
-  background: white;
+  background: var(--dk-surface, white);
   border-radius: 0.75rem;
   width: 100%;
   max-width: 600px;
@@ -550,13 +550,13 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--dk-line, #e5e7eb);
 }
 
 .upload-modal-header h3 {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   margin: 0;
 }
 
@@ -565,7 +565,7 @@
 }
 
 .upload-error {
-  background: #fee2e2;
+  background: var(--dk-surface-3, #fee2e2);
   color: #dc2626;
   padding: 0.75rem;
   border-radius: 0.5rem;
@@ -582,9 +582,9 @@
 .mode-button {
   flex: 1;
   padding: 0.75rem;
-  border: 2px solid #d1d5db;
+  border: 2px solid var(--dk-line, #d1d5db);
   border-radius: 0.5rem;
-  background: white;
+  background: var(--dk-surface, white);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
@@ -593,7 +593,7 @@
 
 .mode-button:hover {
   border-color: #b18458;
-  background: #ede4d8;
+  background: var(--dk-surface-3, #ede4d8);
 }
 
 .mode-button.active {
@@ -608,7 +608,7 @@
   margin-bottom: 1.5rem;
   border-radius: 0.5rem;
   overflow: hidden;
-  background: #f3f4f6;
+  background: var(--dk-surface-2, #f3f4f6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -622,7 +622,7 @@
 
 .preview-placeholder {
   text-align: center;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
 }
 
 .preview-placeholder span {
@@ -643,14 +643,14 @@
   display: block;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #374151;
+  color: var(--dk-ink, #374151);
   margin-bottom: 0.5rem;
 }
 
 .upload-form .form-group input[type="file"] {
   width: 100%;
   padding: 0.5rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--dk-line, #d1d5db);
   border-radius: 0.5rem;
   font-size: 0.875rem;
   cursor: pointer;
@@ -661,10 +661,10 @@
 .upload-form .form-group select {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--dk-line, #d1d5db);
   border-radius: 0.5rem;
   font-size: 0.875rem;
-  color: #1f2937;
+  color: var(--dk-ink, #1f2937);
   transition: all 0.2s ease;
   font-family: inherit;
 }
@@ -684,7 +684,7 @@
 
 .form-hint {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
   margin-top: 0.25rem;
 }
 
@@ -707,12 +707,12 @@
 }
 
 .upload-form .cancel-button {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--dk-surface-2, #f3f4f6);
+  color: var(--dk-ink, #374151);
 }
 
 .upload-form .cancel-button:hover {
-  background: #e5e7eb;
+  background: var(--dk-surface-3, #e5e7eb);
 }
 
 .upload-form .submit-button {

@@ -9,7 +9,7 @@
 
 /* Grid card */
 .pc-card {
-  background: #fff;
+  background: var(--dk-surface, #fff);
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--d2d-line);
@@ -59,14 +59,14 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--dk-surface, rgba(255, 255, 255, 0.92));
   color: var(--d2d-ink);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
   backdrop-filter: blur(6px);
   padding: 0;
   transition: transform 0.12s ease, background 0.12s ease;
 }
-.pc-icon-button:hover { transform: scale(1.06); background: #fff; }
+.pc-icon-button:hover { transform: scale(1.06); background: var(--dk-surface, #fff); }
 .pc-icon-button.is-pinned { color: var(--diy-primary-dark); }
 
 .pc-shared-badge {
@@ -140,7 +140,7 @@
 .pc-row:hover .pc-icon-button,
 .pc-row:focus-within .pc-icon-button,
 .pc-row .pc-icon-button.is-pinned { opacity: 1; }
-.pc-row .pc-icon-button:hover { background: rgba(0, 0, 0, 0.06); }
+.pc-row .pc-icon-button:hover { background: var(--dk-hover, rgba(0, 0, 0, 0.06)); }
 .pc-row .pc-icon-button.is-pinned { color: var(--diy-primary-dark); }
 .pc-chevron { color: var(--d2d-ink-faint); }
 

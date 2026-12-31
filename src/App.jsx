@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import './App.css'
 import apiClient from './services/api'
 import { isCognitoConfigured, auth } from './services/auth'
@@ -16,6 +16,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { warmS3MediaCredentials } from './services/s3Media'
 import PrivacyPolicy from './components/PrivacyPolicy'
 import Support from './components/Support'
+import { applyTheme, getAppearance } from './services/theme'
 
 const STORAGE_KEY = 'draft2done_user'
 
@@ -29,6 +30,24 @@ function loadUser() {
     apiClient.setUser(null)
     return null
   }
+}
+
+/** Applies the Settings appearance to signed-in pages; sign-in and demo pages stay light. */
+function ThemeController({ enabled }) {
+  const { pathname } = useLocation()
+  const active = enabled && !pathname.startsWith('/demo')
+  useEffect(() => {
+    const apply = () => applyTheme(active, getAppearance())
+    apply()
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    media?.addEventListener?.('change', apply)
+    window.addEventListener('draft2done:appearance', apply)
+    return () => {
+      media?.removeEventListener?.('change', apply)
+      window.removeEventListener('draft2done:appearance', apply)
+    }
+  }, [active])
+  return null
 }
 
 function App() {
@@ -134,6 +153,7 @@ function App() {
 
   return (
     <Router>
+      <ThemeController enabled={isLoggedIn} />
       <div className="app">
         <ErrorBoundary>
           {isLoggedIn && <Navigation user={user} onLogout={handleLogout} />}

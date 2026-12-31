@@ -50,7 +50,7 @@
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--d2d-line);
-  background: #fff;
+  background: var(--dk-surface, #fff);
   color: var(--d2d-ink);
   font: inherit;
   font-size: 0.9rem;
@@ -124,12 +124,12 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1.5px solid rgba(0, 0, 0, 0.25);
+  border: 1.5px solid var(--dk-line-strong, rgba(0, 0, 0, 0.25));
   display: grid;
   place-items: center;
   flex-shrink: 0;
   color: #fff;
-  background: #fff;
+  background: var(--dk-surface, #fff);
 }
 .select-circle.is-selected { background: var(--diy-primary); border-color: var(--diy-primary); }
 
@@ -142,7 +142,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--d2d-line);
-  background: #fff;
+  background: var(--dk-surface, #fff);
   color: var(--d2d-ink);
   font-size: 0.88rem;
   font-weight: 500;

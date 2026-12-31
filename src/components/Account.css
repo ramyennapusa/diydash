@@ -5,7 +5,7 @@
 }
 
 .account-card {
-  background: #fff;
+  background: var(--dk-surface, #fff);
   border: 1px solid var(--diy-gray-200, #e9ecef);
   border-radius: 12px;
   padding: 1.5rem 1.75rem;
@@ -90,7 +90,7 @@
   font-size: 0.9375rem;
   border: 1px solid var(--diy-gray-300, #dee2e6);
   border-radius: 6px;
-  background: #fff;
+  background: var(--dk-surface, #fff);
   color: var(--diy-text-primary, #2c3e50);
 }
 
@@ -242,7 +242,7 @@
 }
 
 .account-modal {
-  background: #fff;
+  background: var(--dk-surface, #fff);
   border-radius: 12px;
   padding: 1.5rem;
   max-width: 400px;
@@ -316,7 +316,7 @@
   height: 22px;
   margin: -11px 0 0 -11px;
   border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
+  border-top-color: var(--dk-line, #fff);
   border-radius: 50%;
   animation: account-photo-spin 0.8s linear infinite;
 }
@@ -372,3 +372,23 @@
 .account-autosave--error {
   color: #c0392b;
 }
+
+/* Settings: appearance switch and about links */
+.settings-segmented {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px;
+  background: var(--d2d-surface-muted, #f3eee6); border: 1px solid var(--d2d-line, rgba(0,0,0,0.08));
+}
+.settings-segment {
+  border: none; background: transparent; color: var(--d2d-ink-muted, #5a5148);
+  padding: 7px 16px; border-radius: 8px; font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
+}
+.settings-segment:hover { background: transparent; color: var(--d2d-ink, #1d1a17); }
+.settings-segment--active,
+.settings-segment--active:hover {
+  background: var(--dk-surface, #fff); color: var(--d2d-ink, #1d1a17);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.settings-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.settings-links a { color: var(--diy-primary, #b18458); font-weight: 600; text-decoration: none; }
+.settings-links a:hover { text-decoration: underline; }
+.settings-logout { align-self: flex-start; }

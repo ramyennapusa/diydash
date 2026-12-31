@@ -11,7 +11,7 @@ function Navigation({ user, onLogout }) {
         <div className="breadcrumb">
           <Link to="/" className="breadcrumb-link">Projects</Link>
           <span className="breadcrumb-separator">›</span>
-          <span className="breadcrumb-current">Account</span>
+          <span className="breadcrumb-current">Settings</span>
         </div>
       )
     }

@@ -343,12 +343,70 @@
 /* Print styles */
 @media print {
   .app {
-    background: white !important;
+    background: var(--dk-surface, white) !important;
     color: black !important;
   }
   
   .card {
     box-shadow: none !important;
-    border: 1px solid #ddd !important;
+    border: 1px solid var(--dk-line, #ddd) !important;
   }
 }
+
+/* ---------- Dark mode (Settings → Appearance) ----------
+   Set on <html data-theme="dark"> by src/services/theme.js for signed-in pages.
+   Neutral colours in the stylesheets read var(--dk-*, light colour), so light mode is
+   unchanged and these values only take effect here. Warm palette matching the iPhone app. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --dk-page: #1b1815;
+  --dk-surface: #25211d;
+  --dk-surface-2: #2c2722;
+  --dk-surface-3: #363029;
+  --dk-hover: rgba(240, 234, 224, 0.06);
+  --dk-ink: #f0eae0;
+  --dk-ink-2: #cdc4b6;
+  --dk-ink-3: #a1988a;
+  --dk-line: rgba(240, 234, 224, 0.12);
+  --dk-line-strong: rgba(240, 234, 224, 0.24);
+  --dk-accent-text: #d4a272;
+
+  --d2d-ink: var(--dk-ink);
+  --d2d-ink-muted: var(--dk-ink-2);
+  --d2d-ink-faint: var(--dk-ink-3);
+  --d2d-line: var(--dk-line);
+  --d2d-line-strong: var(--dk-line-strong);
+  --d2d-surface: var(--dk-surface);
+  --d2d-surface-muted: var(--dk-surface-2);
+  --d2d-page: var(--dk-page);
+  --d2d-planning: #86a7cc;
+  --d2d-done: #79ab90;
+
+  --diy-primary: #cc9c6c;
+  --diy-primary-light: #d8ad80;
+  --diy-primary-dark: #b8875a;
+  --diy-text-primary: var(--dk-ink);
+  --diy-text-secondary: var(--dk-ink-2);
+  --diy-text-muted: var(--dk-ink-3);
+  --diy-bg-primary: var(--dk-page);
+  --diy-bg-secondary: var(--dk-surface-2);
+  --diy-bg-accent: linear-gradient(135deg, #25211d 0%, #2c2722 100%);
+  --diy-gray-100: var(--dk-surface-2);
+  --diy-gray-200: var(--dk-line-strong);
+  --diy-gray-300: var(--dk-line-strong);
+  --diy-gray-600: var(--dk-ink-3);
+  --diy-gray-700: var(--dk-ink-2);
+  --diy-gray-800: var(--dk-ink);
+  --diy-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --diy-shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --diy-shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.4);
+  --diy-shadow-xl: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme='dark'] body { background: var(--dk-page); color: var(--dk-ink); }
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] textarea,
+:root[data-theme='dark'] select { background-color: var(--dk-surface); color: var(--dk-ink); border-color: var(--dk-line-strong); }
+:root[data-theme='dark'] input::placeholder,
+:root[data-theme='dark'] textarea::placeholder { color: var(--dk-ink-3); }

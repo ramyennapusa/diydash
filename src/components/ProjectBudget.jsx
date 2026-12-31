@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import apiClient from '../services/api'
 import { newId, errorMessage } from './projectSectionUtils'
-import { PlusIcon, CheckIcon } from './Icons'
+import { PlusIcon, CheckIcon, PaperclipIcon, XIcon } from './Icons'
 import '../styles/ProjectSections.css'
 
 const defaultCurrency = () => {
@@ -15,13 +15,28 @@ const defaultCurrency = () => {
   }
 }
 
+const RECEIPT_MAX_BYTES = 10 * 1024 * 1024
+const RECEIPT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic', 'image/webp']
+const RECEIPT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.heic,.webp,application/pdf,image/jpeg,image/png,image/heic,image/webp'
+
+const receiptType = (file) => {
+  const ext = (file.name.split('.').pop() || '').toLowerCase()
+  const byExt = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', webp: 'image/webp' }[ext]
+  const type = byExt || (file.type || '').toLowerCase()
+  return RECEIPT_TYPES.includes(type) ? type : null
+}
+
 const parseAmount = (v) => {
   const n = Number(String(v).replace(/[^0-9.]/g, ''))
   return String(v).trim() === '' || !Number.isFinite(n) ? null : n
 }
 
-const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, isDemo = false }) => {
+const ProjectBudget = ({ budget = null, documents = [], projectId, onUpdate, canEdit = false, isDemo = false }) => {
   const [local, setLocal] = useState(null)
+  // Receipt being uploaded for the open form, and the expense whose receipt is opening.
+  const [receiptBusy, setReceiptBusy] = useState(false)
+  const [receiptError, setReceiptError] = useState(null)
+  const [openingReceiptId, setOpeningReceiptId] = useState(null)
   const [error, setError] = useState(null)
   const [editingTotal, setEditingTotal] = useState(false)
   const [totalInput, setTotalInput] = useState('')
@@ -47,6 +62,60 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
     }
   }
 
+  const receiptName = (id) => documents.find(d => d.id === id)?.name || 'Receipt'
+
+  /** Deletes receipt files no longer attached to an expense (best effort). */
+  const deleteReceipts = async (ids) => {
+    for (const id of ids) {
+      try { await apiClient.deleteDocument(projectId, id) } catch { /* left for later clean-up */ }
+    }
+    if (ids.length) await onUpdate?.(false)
+  }
+
+  const openReceipt = async (id) => {
+    setError(null)
+    // Open the tab inside the click so pop-up blockers allow it, then point it at the link.
+    const win = window.open('', '_blank')
+    setOpeningReceiptId(id)
+    try {
+      const url = await apiClient.getDocumentUrl(projectId, id)
+      if (win) { win.opener = null; win.location.href = url } else { window.location.href = url }
+    } catch (err) {
+      win?.close()
+      setError(errorMessage(err))
+    } finally {
+      setOpeningReceiptId(null)
+    }
+  }
+
+  const openForm = (form) => {
+    setReceiptError(null)
+    setExpenseForm({ uploaded: [], originalReceiptId: form.receiptId || null, ...form })
+  }
+
+  const attachReceipt = async (file) => {
+    if (!file) return
+    setReceiptError(null)
+    const type = receiptType(file)
+    if (!type) { setReceiptError('Receipts can be a photo (JPEG, PNG, HEIC, WebP) or a PDF.'); return }
+    if (file.size > RECEIPT_MAX_BYTES) { setReceiptError('Receipts can be up to 10 MB.'); return }
+    setReceiptBusy(true)
+    try {
+      const doc = await apiClient.uploadDocument(projectId, file, { kind: 'receipt' })
+      setExpenseForm(f => f && { ...f, receiptId: doc.id, receiptName: doc.name || file.name, uploaded: [...f.uploaded, doc.id] })
+    } catch (err) {
+      setReceiptError(errorMessage(err))
+    } finally {
+      setReceiptBusy(false)
+    }
+  }
+
+  const cancelForm = () => {
+    const uploaded = expenseForm?.uploaded || []
+    setExpenseForm(null)
+    deleteReceipts(uploaded)
+  }
+
   // Apply the change on top of the latest saved budget so collaborators' edits aren't lost.
   const writeBudget = async (change) => {
     setError(null)
@@ -59,8 +128,10 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
       if (next.total == null) delete next.total
       await apiClient.updateProject(projectId, { budget: next })
       await onUpdate?.(false)
+      return true
     } catch (err) {
       setError(errorMessage(err))
+      return false
     } finally {
       setLocal(null)
     }
@@ -78,14 +149,19 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
     const amount = parseAmount(expenseForm.amount)
     const name = expenseForm.name.trim()
     if (!name || amount == null) return
-    const item = { id: expenseForm.id, name: name.slice(0, 200), amount, paid: !!expenseForm.paid }
+    const form = expenseForm
+    const item = { id: form.id, name: name.slice(0, 200), amount, paid: !!form.paid, receiptId: form.receiptId || null }
     setExpenseForm(null)
-    await writeBudget(b => {
+    const saved = await writeBudget(b => {
       const i = b.expenses.findIndex(x => x.id === item.id)
       const existing = i >= 0 ? b.expenses[i] : null
       const merged = { ...existing, ...item, addedAt: existing?.addedAt || new Date().toISOString() }
+      if (!merged.receiptId) delete merged.receiptId
       return { ...b, expenses: i >= 0 ? b.expenses.map(x => (x.id === item.id ? merged : x)) : [...b.expenses, merged] }
     })
+    // Replaced / removed receipts go once the expense is saved; unsaved uploads always go.
+    const candidates = saved ? [...form.uploaded, form.originalReceiptId] : form.uploaded
+    await deleteReceipts([...new Set(candidates.filter(id => id && id !== (saved ? item.receiptId : form.originalReceiptId)))])
   }
 
   const togglePaid = (id) =>
@@ -93,8 +169,12 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
 
   const deleteExpense = async (id) => {
     if (!window.confirm('Delete this expense?')) return
+    const form = expenseForm
     setExpenseForm(null)
-    await writeBudget(b => ({ ...b, expenses: b.expenses.filter(x => x.id !== id) }))
+    const receipts = [...(form?.uploaded || []), expenses.find(x => x.id === id)?.receiptId].filter(Boolean)
+    if (await writeBudget(b => ({ ...b, expenses: b.expenses.filter(x => x.id !== id) }))) {
+      await deleteReceipts([...new Set(receipts)])
+    }
   }
 
   return (
@@ -152,7 +232,7 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
           <button
             type="button"
             className="tab-add-button"
-            onClick={() => setExpenseForm({ id: newId('exp'), name: '', amount: '', paid: false, isNew: true })}
+            onClick={() => openForm({ id: newId('exp'), name: '', amount: '', paid: false, isNew: true })}
             aria-label="Add expense"
             title="Add expense"
           >
@@ -182,16 +262,49 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
             <input type="checkbox" checked={expenseForm.paid} onChange={e => setExpenseForm({ ...expenseForm, paid: e.target.checked })} />
             Paid
           </label>
+          <div className="expense-receipt">
+            {receiptBusy ? (
+              <span className="expense-receipt-status">Uploading receipt…</span>
+            ) : expenseForm.receiptId ? (
+              <>
+                <button type="button" className="expense-receipt-chip" onClick={() => openReceipt(expenseForm.receiptId)} title="View receipt">
+                  <PaperclipIcon size={15} />
+                  <span>{expenseForm.receiptName || receiptName(expenseForm.receiptId)}</span>
+                </button>
+                <button
+                  type="button"
+                  className="expense-receipt-remove"
+                  onClick={() => setExpenseForm({ ...expenseForm, receiptId: null, receiptName: null })}
+                  aria-label="Remove receipt"
+                  title="Remove receipt"
+                >
+                  <XIcon size={14} />
+                </button>
+              </>
+            ) : (
+              <label className="expense-receipt-add">
+                <PaperclipIcon size={15} />
+                <span>Add receipt <span className="expense-receipt-hint">(optional · photo or PDF)</span></span>
+                <input
+                  type="file"
+                  accept={RECEIPT_ACCEPT}
+                  aria-label="Add receipt"
+                  onChange={e => { attachReceipt(e.target.files?.[0]); e.target.value = '' }}
+                />
+              </label>
+            )}
+            {receiptError && <span className="expense-receipt-error" role="alert">{receiptError}</span>}
+          </div>
           <div className="expense-form-actions">
             {!expenseForm.isNew && (
               <button type="button" className="section-danger-button" onClick={() => deleteExpense(expenseForm.id)}>Delete</button>
             )}
             <span className="section-spacer" />
-            <button type="button" className="section-secondary-button" onClick={() => setExpenseForm(null)}>Cancel</button>
+            <button type="button" className="section-secondary-button" onClick={cancelForm}>Cancel</button>
             <button
               type="submit"
               className="section-primary-button"
-              disabled={!expenseForm.name.trim() || parseAmount(expenseForm.amount) == null}
+              disabled={receiptBusy || !expenseForm.name.trim() || parseAmount(expenseForm.amount) == null}
             >
               Save
             </button>
@@ -219,12 +332,24 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
               <button
                 type="button"
                 className="expense-main"
-                onClick={() => editable && setExpenseForm({ id: x.id, name: x.name, amount: String(x.amount), paid: !!x.paid, isNew: false })}
+                onClick={() => editable && openForm({ id: x.id, name: x.name, amount: String(x.amount), paid: !!x.paid, receiptId: x.receiptId || null, isNew: false })}
                 disabled={!editable}
               >
                 <span className="expense-name">{x.name}</span>
                 {x.paid && <span className="expense-paid-label">Paid</span>}
               </button>
+              {x.receiptId && (
+                <button
+                  type="button"
+                  className="expense-receipt-link"
+                  onClick={() => openReceipt(x.receiptId)}
+                  disabled={openingReceiptId === x.receiptId}
+                  aria-label={`View receipt for ${x.name}`}
+                  title="View receipt"
+                >
+                  <PaperclipIcon size={16} />
+                </button>
+              )}
               <span className="expense-amount">{money(Number(x.amount) || 0)}</span>
             </li>
           ))}

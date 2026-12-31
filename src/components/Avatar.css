@@ -44,5 +44,5 @@
 
 .d2d-person-email {
   font-size: 0.8rem;
-  color: #6b7280;
+  color: var(--dk-ink-2, #6b7280);
 }

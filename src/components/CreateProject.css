@@ -124,9 +124,9 @@
 
 /* Form Error Banner */
 .form-error-banner {
-  background: #fee2e2;
+  background: var(--dk-surface-3, #fee2e2);
   border: 1px solid #fecaca;
-  color: #991b1b;
+  color: var(--dk-accent-text, #991b1b);
   padding: 0.75rem 1rem;
   margin: 1rem;
   border-radius: 0.5rem;
@@ -341,9 +341,9 @@
 
 /* Form Error Banner */
 .form-error-banner {
-  background: #fee2e2;
+  background: var(--dk-surface-3, #fee2e2);
   border: 1px solid #fecaca;
-  color: #991b1b;
+  color: var(--dk-accent-text, #991b1b);
   padding: 0.75rem 1rem;
   margin: 1rem;
   border-radius: 0.5rem;

@@ -44,6 +44,7 @@ export const SparkleIcon = (p) => <Svg {...p}><path d="M12 3v4M12 17v4M3 12h4M17
 export const HeartIcon = ({ filled, ...p }) => (
   <Svg {...p}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" fill={filled ? 'currentColor' : 'none'} /></Svg>
 )
+export const PaperclipIcon = (p) => <Svg {...p}><path d="m20 11.5-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 6.9" /></Svg>
 export const DownloadIcon = (p) => <Svg {...p}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Svg>
 
 // Project tab icons
