@@ -348,3 +348,26 @@
 .expense-check { display: grid; place-items: center; }
 .expense-amount { color: var(--d2d-ink); }
 .expense-form { background: #fff; border: 1px solid var(--d2d-line); }
+
+/* Single project note */
+.note-single .note-single-body {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border: 1px solid var(--d2d-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--d2d-ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.note-single .note-single-body:focus {
+  outline: none;
+  border-color: var(--d2d-line-strong);
+  box-shadow: 0 0 0 3px rgba(177, 132, 88, 0.15);
+}
+.note-single .note-single-body[readonly] { background: var(--d2d-surface-muted); }

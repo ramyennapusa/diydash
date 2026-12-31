@@ -20,33 +20,44 @@ describe('visibleTabIds', () => {
 })
 
 describe('ProjectNotes', () => {
-  test('shows empty state and hides add for viewers', () => {
-    render(<ProjectNotes notes={[]} projectId="p1" canEdit={false} />)
-    expect(screen.getByText('No notes yet')).toBeInTheDocument()
-    expect(screen.queryByLabelText('New note')).not.toBeInTheDocument()
+  test('viewers see the note read-only', () => {
+    render(<ProjectNotes notes={[{ id: 'main', title: '', body: 'Sage green' }]} projectId="p1" canEdit={false} />)
+    const box = screen.getByLabelText('Project notes')
+    expect(box).toHaveValue('Sage green')
+    expect(box).toHaveAttribute('readonly')
   })
 
-  test('adds a note on top of the latest saved notes', async () => {
-    const existing = { id: 'n0', title: 'From a collaborator', body: '' }
-    apiClient.getProject.mockResolvedValueOnce({ notes: [existing] })
+  test('merges older multiple notes into one, oldest first', () => {
+    const notes = [
+      { id: 'b', title: '', body: 'Second', updatedAt: '2026-02-01' },
+      { id: 'a', title: 'Paint', body: 'Sage', updatedAt: '2026-01-01' },
+    ]
+    render(<ProjectNotes notes={notes} projectId="p1" canEdit />)
+    expect(screen.getByLabelText('Project notes')).toHaveValue('Paint\nSage\n\nSecond')
+  })
+
+  test('saves a single note when the field loses focus', async () => {
     const onUpdate = jest.fn()
     render(<ProjectNotes notes={[]} projectId="p1" canEdit currentUserEmail="Me@x.com" onUpdate={onUpdate} />)
-    fireEvent.click(screen.getByLabelText('New note'))
-    fireEvent.change(screen.getByPlaceholderText('Title'), { target: { value: 'Paint colours' } })
-    fireEvent.change(screen.getByPlaceholderText('Start writing…'), { target: { value: 'Sage green' } })
-    fireEvent.click(screen.getByText('Save'))
-    await waitFor(() => expect(apiClient.updateProject).toHaveBeenCalled())
-    const [, patch] = apiClient.updateProject.mock.calls[0]
-    expect(patch.notes).toHaveLength(2)
-    expect(patch.notes[0]).toEqual(existing)
-    expect(patch.notes[1]).toMatchObject({ title: 'Paint colours', body: 'Sage green', updatedBy: 'me@x.com' })
-    expect(onUpdate).toHaveBeenCalledWith(false)
+    const box = screen.getByLabelText('Project notes')
+    fireEvent.focus(box)
+    fireEvent.change(box, { target: { value: 'Measure wall' } })
+    fireEvent.blur(box)
+    await waitFor(() => expect(apiClient.updateProject).toHaveBeenCalledTimes(1))
+    const [id, patch] = apiClient.updateProject.mock.calls[0]
+    expect(id).toBe('p1')
+    expect(patch.notes).toHaveLength(1)
+    expect(patch.notes[0]).toMatchObject({ id: 'main', body: 'Measure wall', updatedBy: 'me@x.com' })
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(false))
   })
 
-  test('uses first line as title when untitled', () => {
-    render(<ProjectNotes notes={[{ id: 'a', title: '', body: 'Measure wall\nIt is 3m' }]} projectId="p1" />)
-    expect(screen.getByText('Measure wall')).toBeInTheDocument()
-    expect(screen.getByText('It is 3m')).toBeInTheDocument()
+  test('clearing the note saves an empty list', async () => {
+    render(<ProjectNotes notes={[{ id: 'main', title: '', body: 'Old' }]} projectId="p1" canEdit />)
+    const box = screen.getByLabelText('Project notes')
+    fireEvent.focus(box)
+    fireEvent.change(box, { target: { value: '' } })
+    fireEvent.blur(box)
+    await waitFor(() => expect(apiClient.updateProject).toHaveBeenCalledWith('p1', { notes: [] }))
   })
 })
 
