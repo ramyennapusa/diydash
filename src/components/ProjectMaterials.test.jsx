@@ -35,7 +35,7 @@ describe('ProjectMaterials Component', () => {
 
   test('renders supplies list from materials prop', () => {
     render(<ProjectMaterials materials={mockSupplies} />)
-    expect(screen.getByText('Supplies')).toBeInTheDocument()
+    expect(screen.getByText(/2 items · 1 bought/)).toBeInTheDocument()
     expect(screen.getByText('Wood Plank')).toBeInTheDocument()
     expect(screen.getByText('Drill')).toBeInTheDocument()
   })

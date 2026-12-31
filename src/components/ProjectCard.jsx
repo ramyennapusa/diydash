@@ -1,264 +1,143 @@
-import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import apiClient from '../services/api'
 import ResolvedImage from './ResolvedImage'
+import { PinIcon, ShareIcon, UsersIcon, ChevronRightIcon, ImageIcon } from './Icons'
 import './ProjectCard.css'
 
 const DEFAULT_PROJECT_IMAGE = '/draft2done-login-bg.png'
 
-function ProjectCard({ project, onUpdate, onTogglePin }) {
-  const navigate = useNavigate()
-  const [editingTitle, setEditingTitle] = useState(false)
-  const [titleValue, setTitleValue] = useState(project.title || '')
-  const [updatingTitle, setUpdatingTitle] = useState(false)
+const STATUS_CLASS = {
+  Completed: 'is-completed',
+  'In Progress': 'is-in-progress',
+  Planning: 'is-planning',
+  Deleted: 'is-deleted',
+}
 
-  const handleCardClick = () => {
-    if (!editingTitle) {
-      navigate(`/project/${project.id}`)
-    }
+/** "3 of 8 tasks done" from the full task list or the summary counts. */
+function taskSummary(project) {
+  let total = project.taskCount
+  let done = project.completedTaskCount
+  if (Array.isArray(project.tasks) && project.tasks.length > 0) {
+    total = project.tasks.length
+    done = project.tasks.filter(t => t.completed === true).length
   }
+  if (typeof total !== 'number' || total === 0) return { text: 'No tasks yet' }
+  const d = typeof done === 'number' ? done : 0
+  return { text: `${d} of ${total} ${total === 1 ? 'task' : 'tasks'} done` }
+}
 
-  const handleCollabIconClick = (e) => {
+function ProjectCard({ project, onTogglePin, layout = 'grid' }) {
+  const navigate = useNavigate()
+  const open = () => navigate(`/project/${project.id}`)
+
+  const handleShare = (e) => {
     e.stopPropagation()
-    if (editingTitle) return
     navigate(`/project/${project.id}`, { state: { openShare: true } })
   }
 
-  const handlePinClick = (e) => {
+  const handlePin = (e) => {
     e.stopPropagation()
-    if (onTogglePin) onTogglePin(project)
+    onTogglePin?.(project)
   }
 
-  const handleTitleEdit = (e) => {
-    e.stopPropagation()
-    setTitleValue(project.title || '')
-    setEditingTitle(true)
+  const onKeyDown = (e) => {
+    if (e.target !== e.currentTarget) return
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() }
   }
 
-  const handleTitleCancel = (e) => {
-    e.stopPropagation()
-    setTitleValue(project.title || '')
-    setEditingTitle(false)
-  }
+  const hasImage = String(project.image || project.imageKey || '').trim() !== ''
+  const tasks = taskSummary(project)
+  const statusClass = STATUS_CLASS[project.status] || ''
 
-  const handleTitleSave = async (e) => {
-    e.stopPropagation()
-    if (!titleValue.trim()) {
-      return
-    }
+  const image = hasImage ? (
+    <ResolvedImage
+      s3Key={project.imageKey}
+      fallbackUrl={project.image}
+      alt={project.title}
+      onError={(e) => { e.target.src = DEFAULT_PROJECT_IMAGE }}
+    />
+  ) : layout === 'list' ? (
+    <span className="pc-placeholder" aria-hidden="true"><ImageIcon size={20} /></span>
+  ) : (
+    <img src={DEFAULT_PROJECT_IMAGE} alt={project.title} />
+  )
 
-    if (titleValue.trim() === project.title) {
-      setEditingTitle(false)
-      return
-    }
+  const pinButton = onTogglePin && (
+    <button
+      type="button"
+      className={`pc-icon-button project-pin-button${project.pinned ? ' is-pinned' : ''}`}
+      title={project.pinned ? 'Unpin' : 'Pin to top'}
+      aria-label={project.pinned ? 'Unpin project' : 'Pin project to top'}
+      aria-pressed={!!project.pinned}
+      onClick={handlePin}
+    >
+      <PinIcon size={15} filled={project.pinned} />
+    </button>
+  )
 
-    try {
-      setUpdatingTitle(true)
-      await apiClient.updateProject(project.id, { title: titleValue.trim() })
-      setEditingTitle(false)
-      // Refresh the project list if callback provided
-      if (onUpdate) {
-        onUpdate()
-      }
-    } catch (err) {
-      console.error('Failed to update project title:', err)
-      alert(err.message || 'Failed to update project title')
-    } finally {
-      setUpdatingTitle(false)
-    }
-  }
+  const shareButton = (
+    <button
+      type="button"
+      className="pc-icon-button pc-share"
+      title={project.hasCollaborators ? 'Shared · manage' : 'Share project'}
+      aria-label={project.hasCollaborators ? 'Open share project' : 'Share project'}
+      onClick={handleShare}
+    >
+      {project.hasCollaborators ? <UsersIcon size={15} /> : <ShareIcon size={15} />}
+    </button>
+  )
 
-  const handleTitleKeyDown = (e) => {
-    e.stopPropagation()
-    if (e.key === 'Enter') {
-      handleTitleSave(e)
-    } else if (e.key === 'Escape') {
-      handleTitleCancel(e)
-    }
-  }
+  const status = (
+    <span className={`pc-status ${statusClass}`}>
+      <span className="pc-status-dot" aria-hidden="true" />
+      {project.status}
+    </span>
+  )
 
-  // Update title value when project changes
-  useEffect(() => {
-    if (!editingTitle) {
-      setTitleValue(project.title || '')
-    }
-  }, [project.title, editingTitle])
-
-  const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    })
-  }
-
-  // Calculate task progress percentage (summary list may send taskCount instead of tasks[])
-  const calculateTaskProgress = () => {
-    if (project.tasks && Array.isArray(project.tasks) && project.tasks.length > 0) {
-      const completedTasks = project.tasks.filter(task => task.completed === true).length
-      return Math.round((completedTasks / project.tasks.length) * 100)
-    }
-    const total = project.taskCount
-    const completed = project.completedTaskCount
-    if (typeof total === 'number' && total > 0 && typeof completed === 'number') {
-      return Math.round((completed / total) * 100)
-    }
-    return 0
-  }
-
-  const taskProgress = calculateTaskProgress()
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Completed':
-        return 'status-completed'
-      case 'In Progress':
-        return 'status-in-progress'
-      case 'Planning':
-        return 'status-planning'
-      case 'Deleted':
-        return 'status-deleted'
-      default:
-        return 'status-default'
-    }
-  }
-
-  const hasImage = (project.imageKey || project.image) && String(project.image || project.imageKey || '').trim() !== ''
-  const imageUrl = hasImage ? (project.image || project.imageKey || '') : DEFAULT_PROJECT_IMAGE
-
-  return (
-    <div className="project-card" onClick={handleCardClick}>
-      <div className="project-card-image">
-        {hasImage ? (
-          <ResolvedImage
-            s3Key={project.imageKey}
-            fallbackUrl={project.image}
-            alt={project.title}
-            onError={(e) => {
-              e.target.src = DEFAULT_PROJECT_IMAGE
-            }}
-          />
-        ) : (
-          <img src={DEFAULT_PROJECT_IMAGE} alt={project.title} />
-        )}
-        {onTogglePin && (
-          <button
-            type="button"
-            className={`project-pin-button${project.pinned ? ' is-pinned' : ''}`}
-            title={project.pinned ? 'Unpin project' : 'Pin to top'}
-            aria-label={project.pinned ? 'Unpin project' : 'Pin project to top'}
-            aria-pressed={!!project.pinned}
-            onClick={handlePinClick}
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path
-                d="M16 3l5 5-2.5 1-3.5 3.5.5 4.5-1.5 1.5-4-4L5 19.5 4.5 19 9 14.5l-4-4L6.5 9l4.5.5L14.5 6 15.5 3.5z"
-                fill={project.pinned ? 'currentColor' : 'none'}
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        )}
-        <div className="project-card-status-row">
-          <div 
-            className={`project-status ${getStatusColor(project.status)}`}
-            style={
-              project.status === 'In Progress' && taskProgress > 0
-                ? {
-                    background: `linear-gradient(90deg, #7ea68f 0%, #7ea68f ${taskProgress}%, #e8dccb ${taskProgress}%, #e8dccb 100%)`,
-                    color: taskProgress > 50 ? '#ffffff' : '#7b6145',
-                    fontWeight: taskProgress > 50 ? '600' : '500'
-                  }
-                : {}
-            }
-            title={
-              project.status === 'In Progress' && taskProgress > 0
-                ? `${taskProgress}% of tasks completed`
-                : project.status
-            }
-          >
-            {project.status}
+  if (layout === 'list') {
+    return (
+      <div className="project-card pc-row" role="link" tabIndex={0} onClick={open} onKeyDown={onKeyDown}>
+        <div className="pc-thumb">{image}</div>
+        <div className="pc-row-main">
+          <h3 className="project-title pc-title">{project.title}</h3>
+          <div className="pc-meta">
+            {status}
+            <span className="pc-sep" aria-hidden="true">·</span>
+            <span>{tasks.text}</span>
+            {project.hasCollaborators && (
+              <>
+                <span className="pc-sep" aria-hidden="true">·</span>
+                <span className="pc-shared"><UsersIcon size={14} /> Shared</span>
+              </>
+            )}
           </div>
-          {project.hasCollaborators ? (
-            <button
-              type="button"
-              className="project-collab-icon project-collab-icon-button"
-              title="Shared with others – open share"
-              aria-label="Open share project"
-              onClick={handleCollabIconClick}
-            >
-              👥
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="project-collab-icon project-collab-icon-button project-share-icon"
-              title="Share project"
-              aria-label="Share project"
-              onClick={handleCollabIconClick}
-            >
-              <span className="project-share-icon-inner">
-                <span className="project-share-person">👤</span>
-                <span className="project-share-plus">+</span>
-              </span>
-            </button>
-          )}
+        </div>
+        <div className="pc-row-actions">
+          {pinButton}
+          {shareButton}
+          <ChevronRightIcon size={18} className="pc-chevron" />
         </div>
       </div>
-      
-      <div className="project-card-content">
-        <div className="project-title-container">
-          {editingTitle ? (
-            <div className="project-title-edit">
-              <input
-                type="text"
-                className="project-title-input"
-                value={titleValue}
-                onChange={(e) => setTitleValue(e.target.value)}
-                onKeyDown={handleTitleKeyDown}
-                onClick={(e) => e.stopPropagation()}
-                disabled={updatingTitle}
-                autoFocus
-              />
-              <div className="project-title-actions">
-                <button
-                  className="title-save-button"
-                  onClick={handleTitleSave}
-                  disabled={updatingTitle || !titleValue.trim()}
-                  title="Save"
-                >
-                  ✓
-                </button>
-                <button
-                  className="title-cancel-button"
-                  onClick={handleTitleCancel}
-                  disabled={updatingTitle}
-                  title="Cancel"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="project-title-display">
-              <h3 className="project-title">{project.title}</h3>
-              <button
-                className="card-edit-button"
-                onClick={handleTitleEdit}
-                title="Edit title"
-                aria-label="Edit project title"
-              >
-                <span className="edit-icon">✏️</span>
-              </button>
-            </div>
-          )}
+    )
+  }
+
+  return (
+    <div className="project-card pc-card" role="link" tabIndex={0} onClick={open} onKeyDown={onKeyDown}>
+      <div className="pc-image">
+        {image}
+        <div className="pc-image-actions">
+          {pinButton}
+          {shareButton}
         </div>
-        <div className="project-meta">
-          <span className="project-date">
-            Started: {formatDate(project.createdDate)}
-          </span>
+        {project.hasCollaborators && (
+          <span className="pc-shared-badge" title="Shared with others"><UsersIcon size={13} /></span>
+        )}
+      </div>
+      <div className="pc-body">
+        <h3 className="project-title pc-title">{project.title}</h3>
+        <div className="pc-meta">
+          {status}
+          <span className="pc-sep" aria-hidden="true">·</span>
+          <span>{tasks.text}</span>
         </div>
       </div>
     </div>

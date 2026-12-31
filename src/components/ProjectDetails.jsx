@@ -12,11 +12,32 @@ import ProjectNotes from './ProjectNotes'
 import ProjectDocuments from './ProjectDocuments'
 import ProjectBudget from './ProjectBudget'
 import { PROJECT_TABS, visibleTabIds } from './projectTabs'
+import {
+  ChevronLeftIcon, ChevronDownIcon, MoreIcon, PencilIcon, ImageIcon, ShareIcon, UsersIcon, TrashIcon,
+  TasksIcon, PhotosIcon, LinkIcon, BagIcon, NoteIcon, DocIcon, BudgetIcon,
+} from './Icons'
 import '../styles/ProjectSections.css'
+import '../styles/ProjectTabsCommon.css'
 import '../styles/ProjectDetails.css'
 import '../styles/DemoHints.css'
 
 const DEFAULT_PROJECT_IMAGE = '/draft2done-login-bg.png'
+
+const TAB_ICONS = {
+  tasks: TasksIcon,
+  pictures: PhotosIcon,
+  references: LinkIcon,
+  supplies: BagIcon,
+  notes: NoteIcon,
+  documents: DocIcon,
+  budget: BudgetIcon,
+}
+
+const statusClass = (status) => ({
+  Completed: 'is-completed',
+  'In Progress': 'is-in-progress',
+  Planning: 'is-planning',
+}[status] || '')
 
 const ProjectDetails = ({ isDemo = false, demoData = null }) => {
   const { id } = useParams()
@@ -30,12 +51,12 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
   const [updatingStatus, setUpdatingStatus] = useState(false)
   const [updatingImage, setUpdatingImage] = useState(false)
   const [previewImage, setPreviewImage] = useState(null)
-  const [editingTitle, setEditingTitle] = useState(false)
+  const [showEditModal, setShowEditModal] = useState(false)
   const [titleValue, setTitleValue] = useState('')
-  const [updatingTitle, setUpdatingTitle] = useState(false)
-  const [editingDescription, setEditingDescription] = useState(false)
   const [descriptionValue, setDescriptionValue] = useState('')
-  const [updatingDescription, setUpdatingDescription] = useState(false)
+  const [savingDetails, setSavingDetails] = useState(false)
+  const [detailsError, setDetailsError] = useState(null)
+  const [descExpanded, setDescExpanded] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [showCollaboratorsModal, setShowCollaboratorsModal] = useState(false)
@@ -46,10 +67,7 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
   const [shareRemoveLoading, setShareRemoveLoading] = useState(false)
   const [shareError, setShareError] = useState(null)
   const [recentCollaborators, setRecentCollaborators] = useState([])
-  const [showTabsModal, setShowTabsModal] = useState(false)
   const [tabChoice, setTabChoice] = useState([])
-  const [savingTabs, setSavingTabs] = useState(false)
-  const [tabsError, setTabsError] = useState(null)
   const menuRef = useRef(null)
 
   const fetchProject = async (showLoading = true) => {
@@ -112,12 +130,6 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
     }
   }, [id])
 
-  useEffect(() => {
-    if (project) {
-      setTitleValue(project.title || '')
-      setDescriptionValue(project.description || '')
-    }
-  }, [project])
 
   const shownTabIds = visibleTabIds(project)
   const shownTabsKey = shownTabIds.join(',')
@@ -127,11 +139,13 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
     if (hasProject && !ids.includes(activeTab)) setActiveTab(ids[0])
   }, [shownTabsKey, activeTab, hasProject])
 
-  const handleOpenTabsModal = () => {
+  const handleOpenEdit = () => {
     setShowMenu(false)
+    setTitleValue(project?.title || '')
+    setDescriptionValue(project?.description || '')
     setTabChoice(visibleTabIds(project))
-    setTabsError(null)
-    setShowTabsModal(true)
+    setDetailsError(null)
+    setShowEditModal(true)
   }
 
   const toggleTabChoice = (tabId) => {
@@ -141,20 +155,29 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
     })
   }
 
-  const handleSaveTabs = async () => {
-    setSavingTabs(true)
-    setTabsError(null)
+  const handleSaveDetails = async (e) => {
+    e?.preventDefault()
+    const title = titleValue.trim()
+    if (!title) { setDetailsError('Give the project a title.'); return }
+    const patch = {}
+    if (title !== project.title) patch.title = title
+    if (descriptionValue !== (project.description || '')) patch.description = descriptionValue
+    if (tabChoice.join(',') !== visibleTabIds(project).join(',')) patch.visibleTabs = tabChoice
+    if (Object.keys(patch).length === 0) { setShowEditModal(false); return }
+    setSavingDetails(true)
+    setDetailsError(null)
     try {
-      const updated = await apiClient.updateProject(id, { visibleTabs: tabChoice })
-      setProject(prev => ({ ...prev, visibleTabs: updated?.visibleTabs || tabChoice }))
-      setShowTabsModal(false)
+      await apiClient.updateProject(id, patch)
+      setProject(prev => ({ ...prev, ...patch }))
+      setShowEditModal(false)
       fetchProject(false)
     } catch (err) {
-      setTabsError(err.message || 'Could not save tabs')
+      setDetailsError(err.message || 'Could not save changes')
     } finally {
-      setSavingTabs(false)
+      setSavingDetails(false)
     }
   }
+
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -242,106 +265,6 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
         setPreviewImage(reader.result)
       }
       reader.readAsDataURL(file)
-    }
-  }
-
-  const handleTitleEdit = () => {
-    if (project) {
-      setTitleValue(project.title || '')
-      setEditingTitle(true)
-    }
-  }
-
-  const handleTitleCancel = () => {
-    if (project) {
-      setTitleValue(project.title || '')
-    }
-    setEditingTitle(false)
-  }
-
-  const handleTitleSave = async () => {
-    if (!project || !titleValue.trim()) {
-      setError('Title cannot be empty')
-      return
-    }
-
-    if (titleValue.trim() === project.title) {
-      setEditingTitle(false)
-      return
-    }
-
-    try {
-      setUpdatingTitle(true)
-      setError(null)
-      
-      await apiClient.updateProject(id, { title: titleValue.trim() })
-      // Refetch so GET resolves image/picture media URLs (API returns bucket URLs + keys as needed)
-      await fetchProject(false)
-      setEditingTitle(false)
-    } catch (err) {
-      console.error('Failed to update project title:', err)
-      setError(err.message || 'Failed to update project title')
-    } finally {
-      setUpdatingTitle(false)
-    }
-  }
-
-  const handleTitleKeyDown = (e) => {
-    if (e.key === 'Enter') {
-      handleTitleSave()
-    } else if (e.key === 'Escape') {
-      handleTitleCancel()
-    }
-  }
-
-  const handleDescriptionEdit = () => {
-    if (project) {
-      setDescriptionValue(project.description || '')
-      setEditingDescription(true)
-    }
-  }
-
-  const handleDescriptionCancel = () => {
-    if (project) {
-      setDescriptionValue(project.description || '')
-    }
-    setEditingDescription(false)
-  }
-
-  const handleDescriptionSave = async () => {
-    if (!project) {
-      return
-    }
-
-    // Description can be empty, so we allow saving empty descriptions
-    if (descriptionValue === (project.description || '')) {
-      setEditingDescription(false)
-      return
-    }
-
-    try {
-      setUpdatingDescription(true)
-      setError(null)
-      
-      await apiClient.updateProject(id, { description: descriptionValue })
-      // Refetch so GET resolves image/picture media URLs (API returns bucket URLs + keys as needed)
-      await fetchProject(false)
-      setEditingDescription(false)
-    } catch (err) {
-      console.error('Failed to update project description:', err)
-      setError(err.message || 'Failed to update project description')
-    } finally {
-      setUpdatingDescription(false)
-    }
-  }
-
-  const handleDescriptionKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      handleDescriptionCancel()
-    }
-    // Allow Ctrl+Enter or Cmd+Enter to save for textarea
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      handleDescriptionSave()
     }
   }
 
@@ -551,21 +474,9 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
     }
   }
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Completed':
-        return '#5f8a74'
-      case 'In Progress':
-        return '#b18458'
-      case 'Planning':
-        return '#5f7d9f'
-      case 'Deleted':
-        return '#6b7280'
-      default:
-        return '#6b7280'
-    }
-  }
-
+  const taskList = Array.isArray(project?.tasks) ? project.tasks : []
+  const taskTotal = taskList.length
+  const taskDone = taskList.filter(t => t.completed === true).length
   const hasProjectImage = project?.imageKey || (project?.image && String(project.image).trim() !== '')
 
 
@@ -609,7 +520,7 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
   }
 
   return (
-    <div className="project-details">
+    <div className={`project-details${isDemo ? ' is-demo' : ''}`}>
       {isDemo && (
         <div className="demo-banner">
           <span>You're exploring a sample project.</span>
@@ -642,269 +553,197 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
           </button>
         </div>
       )}
-      <div className="project-header">
-        {/* More Options Menu */}
-        {isDemo ? (
-          <div className="project-details-menu">
-            <button className="project-menu-button demo-menu-ghost" disabled aria-hidden="true">
-              <span className="menu-icon">⋮</span>
-            </button>
-            <div className="demo-hint demo-hint--share">Share project<br/>with your team</div>
-          </div>
-        ) : null}
-        {!isDemo && <div className="project-details-menu" ref={menuRef}>
-          <button
-            className="project-menu-button"
-            onClick={handleMenuToggle}
-            title="More options"
-            aria-label="More options"
-          >
-            <span className="menu-icon">⋮</span>
+      <div className="pd-header">
+        <div className="pd-topbar">
+          <button onClick={handleBackToProjects} className="pd-back">
+            <ChevronLeftIcon size={18} strokeWidth={2.2} />
+            <span>{isDemo && !currentUserEmail ? 'Demos' : 'Projects'}</span>
           </button>
-          {showMenu && (
-            <div className="project-menu-dropdown">
+          {isDemo ? (
+            <div className="project-details-menu">
+              <button className="pd-icon-button" disabled aria-hidden="true"><MoreIcon size={20} /></button>
+              <div className="demo-hint demo-hint--share">Share project<br/>with your team</div>
+            </div>
+          ) : (
+            <div className="project-details-menu" ref={menuRef}>
               {(project.role === 'owner' || project.role === 'collaborator') && (
-                <button
-                  className="project-menu-item"
-                  onClick={handleOpenCollaborators}
-                >
-                  Share project
-                </button>
-              )}
-              {canManageCollaborators && (
-                <button
-                  className="project-menu-item"
-                  onClick={handleOpenTabsModal}
-                >
-                  Choose tabs
+                <button type="button" className="pd-pill-button" onClick={handleOpenCollaborators}>
+                  {collaboratorsList.length > 0 ? <UsersIcon size={16} /> : <ShareIcon size={16} />}
+                  <span>{collaboratorsList.length > 0 ? `Shared · ${collaboratorsList.length + 1}` : 'Share'}</span>
                 </button>
               )}
               <button
-                className="project-menu-item delete-item"
-                onClick={handleDeleteProject}
-                disabled={deleting}
+                className="pd-icon-button"
+                onClick={handleMenuToggle}
+                title="More options"
+                aria-label="More options"
+                aria-expanded={showMenu}
               >
-                {deleting ? 'Deleting...' : 'Delete Project'}
+                <MoreIcon size={20} />
               </button>
+              {showMenu && (
+                <div className="pd-menu" role="menu">
+                  {canManageCollaborators && (
+                    <button className="pd-menu-item" role="menuitem" onClick={handleOpenEdit}>
+                      <PencilIcon size={16} /> Edit details
+                    </button>
+                  )}
+                  {canManageCollaborators && (
+                    <label htmlFor="project-image-upload" className="pd-menu-item" role="menuitem" onClick={() => setShowMenu(false)}>
+                      <ImageIcon size={16} /> Change cover photo
+                    </label>
+                  )}
+                  {(project.role === 'owner' || project.role === 'collaborator') && (
+                    <button className="pd-menu-item" role="menuitem" onClick={handleOpenCollaborators}>
+                      <ShareIcon size={16} /> {collaboratorsList.length > 0 ? 'Shared with…' : 'Share project'}
+                    </button>
+                  )}
+                  {project.role === 'owner' && (
+                    <>
+                      <div className="pd-menu-divider" />
+                      <button className="pd-menu-item is-danger" role="menuitem" onClick={handleDeleteProject} disabled={deleting}>
+                        <TrashIcon size={16} /> {deleting ? 'Deleting…' : 'Delete project'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
-        </div>}
-        <button onClick={handleBackToProjects} className="back-button">
-          ← Back to Projects
-        </button>
+        </div>
 
-        {/* Project Image Section */}
-        <div className="project-image-section">
-          <div className="project-image-container">
-            {previewImage ? (
-              <img src={previewImage} alt={project.title} className="project-image" />
-            ) : hasProjectImage ? (
-              <ResolvedImage
-                s3Key={project.imageKey}
-                fallbackUrl={project.image}
-                alt={project.title}
-                className="project-image"
-                onError={(e) => {
-                  e.target.src = DEFAULT_PROJECT_IMAGE
-                }}
-              />
-            ) : (
-              <img src={DEFAULT_PROJECT_IMAGE} alt={project.title} className="project-image" />
-            )}
-            {!isDemo && (
-              <>
-                <div className="project-image-overlay">
-                  <label htmlFor="project-image-upload" className="image-change-button">
-                    Change Image
-                  </label>
-                </div>
-                <input
-                  type="file"
-                  id="project-image-upload"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="image-upload-input"
-                  style={{ display: 'none' }}
-                />
-              </>
-            )}
-          </div>
+        <div className="pd-cover">
+          {previewImage ? (
+            <img src={previewImage} alt={project.title} />
+          ) : hasProjectImage ? (
+            <ResolvedImage
+              s3Key={project.imageKey}
+              fallbackUrl={project.image}
+              alt={project.title}
+              onError={(e) => { e.target.src = DEFAULT_PROJECT_IMAGE }}
+            />
+          ) : (
+            <img src={DEFAULT_PROJECT_IMAGE} alt={project.title} />
+          )}
+          {!isDemo && (
+            <input
+              type="file"
+              id="project-image-upload"
+              accept="image/*"
+              onChange={handleImageChange}
+              style={{ display: 'none' }}
+            />
+          )}
           {previewImage && (
-            <div className="image-upload-actions">
+            <div className="pd-cover-actions">
               <button
-                onClick={handleImageUpload}
-                disabled={updatingImage}
-                className="btn-save-image"
-              >
-                {updatingImage ? 'Uploading...' : 'Save Image'}
-              </button>
-              <button
+                type="button"
+                className="pd-cover-button"
                 onClick={() => {
                   setPreviewImage(null)
                   const fileInput = document.getElementById('project-image-upload')
-                  if (fileInput) {
-                    fileInput.value = ''
-                  }
+                  if (fileInput) fileInput.value = ''
                 }}
                 disabled={updatingImage}
-                className="btn-cancel-image"
               >
                 Cancel
               </button>
+              <button type="button" className="pd-cover-button is-primary" onClick={handleImageUpload} disabled={updatingImage}>
+                {updatingImage ? 'Saving…' : 'Save cover'}
+              </button>
             </div>
           )}
         </div>
-        
-        <div className="project-title-section">
-          <div className="project-title-container">
-            {editingTitle ? (
-              <div className="project-title-edit">
-                <input
-                  type="text"
-                  className="project-title-input"
-                  value={titleValue}
-                  onChange={(e) => setTitleValue(e.target.value)}
-                  onKeyDown={handleTitleKeyDown}
-                  disabled={updatingTitle}
-                  autoFocus
-                />
-                <div className="project-title-actions">
-                  <button
-                    className="title-save-button"
-                    onClick={handleTitleSave}
-                    disabled={updatingTitle || !titleValue.trim()}
-                    title="Save"
-                  >
-                    ✓
-                  </button>
-                  <button
-                    className="title-cancel-button"
-                    onClick={handleTitleCancel}
-                    disabled={updatingTitle}
-                    title="Cancel"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="project-title-display">
-                <h1 className="project-title">{project.title}</h1>
-                {!isDemo && (
-                  <button
-                    className="title-edit-button"
-                    onClick={handleTitleEdit}
-                    title="Edit title"
-                    aria-label="Edit project title"
-                  >
-                    <span className="edit-icon">✏️</span>
-                  </button>
-                )}
-              </div>
+
+        <div className="pd-heading">
+          <h1 className="pd-title">{project.title}</h1>
+          <div className="pd-meta">
+            <label className={`pd-status ${statusClass(project.status)}`}>
+              <span className="pd-status-dot" aria-hidden="true" />
+              <select
+                value={project.status}
+                onChange={(e) => !isDemo && handleStatusChange(e.target.value)}
+                disabled={updatingStatus || isDemo || !canManageCollaborators}
+                aria-label="Project status"
+              >
+                <option value="Planning">Planning</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+              {!isDemo && canManageCollaborators && <ChevronDownIcon size={14} strokeWidth={2.2} />}
+            </label>
+            {taskTotal > 0 && (
+              <span className="pd-meta-text">{taskDone} of {taskTotal} tasks done</span>
             )}
+            {updatingStatus && <span className="pd-meta-text">Updating…</span>}
           </div>
-          <div className="project-meta">
-            <select
-              value={project.status}
-              onChange={(e) => !isDemo && handleStatusChange(e.target.value)}
-              disabled={updatingStatus || isDemo}
-              className="status-select"
-              style={{ backgroundColor: getStatusColor(project.status) }}
-              aria-label="Project status"
-            >
-              <option value="Planning">Planning</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Completed">Completed</option>
-            </select>
-            {updatingStatus && (
-              <span className="status-updating-indicator">Updating...</span>
-            )}
-          </div>
-        </div>
-        
-        <div className="project-description-container">
-          {editingDescription ? (
-            <div className="project-description-edit">
-              <textarea
-                className="project-description-input"
-                value={descriptionValue}
-                onChange={(e) => setDescriptionValue(e.target.value)}
-                onKeyDown={handleDescriptionKeyDown}
-                disabled={updatingDescription}
-                rows={4}
-                placeholder="Enter project description..."
-                autoFocus
-              />
-              <div className="project-description-actions">
-                <button
-                  className="description-save-button"
-                  onClick={handleDescriptionSave}
-                  disabled={updatingDescription}
-                  title="Save"
-                >
-                  ✓ Save
-                </button>
-                <button
-                  className="description-cancel-button"
-                  onClick={handleDescriptionCancel}
-                  disabled={updatingDescription}
-                  title="Cancel"
-                >
-                  ✕ Cancel
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="project-description-display">
-              <p className="project-description">
-                {project.description || <span className="description-placeholder">No description</span>}
-              </p>
-              {!isDemo && (
-                <button
-                  className="description-edit-button"
-                  onClick={handleDescriptionEdit}
-                  title="Edit description"
-                  aria-label="Edit project description"
-                >
-                  <span className="edit-icon">✏️</span>
+          {project.description ? (
+            <div className="pd-description">
+              <p className={descExpanded ? '' : 'is-clamped'}>{project.description}</p>
+              {project.description.length > 160 && (
+                <button type="button" className="pd-link-button" onClick={() => setDescExpanded(v => !v)}>
+                  {descExpanded ? 'Show less' : 'More'}
                 </button>
               )}
             </div>
-          )}
+          ) : canManageCollaborators && !isDemo ? (
+            <button type="button" className="pd-link-button pd-add-description" onClick={handleOpenEdit}>
+              + Add a description
+            </button>
+          ) : null}
         </div>
       </div>
 
-      {showTabsModal && (
-        <div className="section-modal-overlay" onClick={() => setShowTabsModal(false)}>
-          <div className="section-modal" style={{ width: 'min(420px, 100%)' }} onClick={e => e.stopPropagation()} role="dialog" aria-label="Choose tabs">
+      {showEditModal && (
+        <div className="section-modal-overlay" onClick={() => setShowEditModal(false)}>
+          <form className="section-modal pd-edit-modal" onClick={e => e.stopPropagation()} onSubmit={handleSaveDetails} role="dialog" aria-label="Edit details">
             <div className="section-modal-header">
-              <h3>Choose tabs</h3>
-              <button type="button" className="section-modal-close" onClick={() => setShowTabsModal(false)} aria-label="Close">×</button>
+              <h3>Edit details</h3>
+              <button type="button" className="section-modal-close" onClick={() => setShowEditModal(false)} aria-label="Close">×</button>
             </div>
-            <p className="tabs-choice-hint">Pick the tabs this project shows. This applies to everyone on the project.</p>
-            {tabsError && <div className="section-error" role="alert">{tabsError}</div>}
-            <ul className="tabs-choice-list">
-              {PROJECT_TABS.map(t => {
-                const checked = tabChoice.includes(t.id)
-                const isLast = checked && tabChoice.length === 1
-                return (
-                  <li key={t.id}>
-                    <label title={isLast ? 'Keep at least one tab' : undefined}>
-                      <input type="checkbox" checked={checked} disabled={isLast} onChange={() => toggleTabChoice(t.id)} />
-                      {t.label}
-                    </label>
-                  </li>
-                )
-              })}
-            </ul>
+            {detailsError && <div className="section-error" role="alert">{detailsError}</div>}
+            <label className="pd-field">
+              <span>Title</span>
+              <input value={titleValue} onChange={e => setTitleValue(e.target.value)} maxLength={200} autoFocus />
+            </label>
+            <label className="pd-field">
+              <span>Description</span>
+              <textarea
+                value={descriptionValue}
+                onChange={e => setDescriptionValue(e.target.value)}
+                rows={4}
+                placeholder="What is this project about? (optional)"
+              />
+            </label>
+            <div className="pd-field">
+              <span>Tabs</span>
+              <p className="tabs-choice-hint">Choose which tabs this project shows. Applies to everyone on the project.</p>
+              <ul className="tabs-choice-list">
+                {PROJECT_TABS.map(t => {
+                  const checked = tabChoice.includes(t.id)
+                  const isLast = checked && tabChoice.length === 1
+                  const Icon = TAB_ICONS[t.id]
+                  return (
+                    <li key={t.id}>
+                      <label title={isLast ? 'Keep at least one tab' : undefined}>
+                        <span className="tabs-choice-name"><Icon size={18} /> {t.name}</span>
+                        <span className={`pd-switch ${checked ? 'is-on' : ''}`}>
+                          <input type="checkbox" checked={checked} disabled={isLast} onChange={() => toggleTabChoice(t.id)} aria-label={t.name} />
+                        </span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
             <div className="section-modal-actions">
               <span className="section-spacer" />
-              <button type="button" className="section-secondary-button" onClick={() => setShowTabsModal(false)}>Cancel</button>
-              <button type="button" className="section-primary-button" onClick={handleSaveTabs} disabled={savingTabs}>
-                {savingTabs ? 'Saving…' : 'Save'}
+              <button type="button" className="section-secondary-button" onClick={() => setShowEditModal(false)}>Cancel</button>
+              <button type="submit" className="section-primary-button" disabled={savingDetails || !titleValue.trim()}>
+                {savingDetails ? 'Saving…' : 'Save'}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
 
@@ -1049,18 +888,24 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
         </div>
       )}
 
-      <div className="project-content">
+      <div className="project-content pd-content">
         <div className="tabs-hint-wrapper">
-          <nav className="project-tabs">
-            {PROJECT_TABS.filter(t => shownTabIds.includes(t.id)).map(t => (
-              <button
-                key={t.id}
-                className={`tab-button ${activeTab === t.id ? 'active' : ''}`}
-                onClick={() => setActiveTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
+          <nav className="pd-tabs" role="tablist">
+            {PROJECT_TABS.filter(t => shownTabIds.includes(t.id)).map(t => {
+              const Icon = TAB_ICONS[t.id]
+              return (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={activeTab === t.id}
+                  className={`pd-tab ${activeTab === t.id ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab(t.id)}
+                >
+                  <Icon size={18} />
+                  <span>{t.name}</span>
+                </button>
+              )
+            })}
           </nav>
           {isDemo && (
             <div className={`demo-tab-description demo-tab-description--${activeTab}`}>

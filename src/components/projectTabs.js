@@ -1,8 +1,8 @@
 // Every tab a project can show, in display order. Ids match the server's visibleTabs.
 export const PROJECT_TABS = [
   { id: 'tasks', label: '✅ Tasks', name: 'Tasks' },
-  { id: 'pictures', label: '📸 Pictures', name: 'Pictures' },
-  { id: 'references', label: '🔗 References', name: 'References' },
+  { id: 'pictures', label: '📸 Photos', name: 'Photos' },
+  { id: 'references', label: '🔗 Links', name: 'Links' },
   { id: 'supplies', label: '🛠️ Supplies', name: 'Supplies' },
   { id: 'notes', label: '📝 Notes', name: 'Notes' },
   { id: 'documents', label: '📄 Documents', name: 'Documents' },

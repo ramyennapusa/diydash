@@ -485,118 +485,7 @@
   }
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .references-header h3 {
-    color: #f9fafb;
-  }
 
-  .references-header p {
-    color: #d1d5db;
-  }
-
-  .empty-state h3 {
-    color: #f3f4f6;
-  }
-
-  .empty-state {
-    color: #9ca3af;
-  }
-
-  .type-filter label {
-    color: #f3f4f6;
-  }
-
-  .type-select {
-    background: #374151;
-    border-color: #4b5563;
-    color: #f9fafb;
-  }
-
-  .type-select:focus {
-    border-color: #b18458;
-    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
-  }
-
-  .reference-card {
-    background: #374151;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  }
-
-  .reference-title {
-    color: #f9fafb;
-  }
-
-  .reference-description {
-    color: #d1d5db;
-  }
-
-  .reference-link {
-    color: #60a5fa;
-  }
-
-  .reference-link:hover {
-    color: #3b82f6;
-  }
-
-  .reference-date {
-    color: #9ca3af;
-  }
-
-  .edit-button:hover,
-  .delete-button:hover {
-    background: #4b5563;
-  }
-
-  .form-modal {
-    background: #374151;
-  }
-
-  .form-header {
-    border-bottom-color: #4b5563;
-  }
-
-  .form-header h3 {
-    color: #f9fafb;
-  }
-
-  .close-button {
-    color: #9ca3af;
-  }
-
-  .close-button:hover {
-    background: #4b5563;
-    color: #f9fafb;
-  }
-
-  .form-group label {
-    color: #f3f4f6;
-  }
-
-  .form-group input,
-  .form-group textarea,
-  .form-group select {
-    background: #4b5563;
-    border-color: #6b7280;
-    color: #f9fafb;
-  }
-
-  .form-group input:focus,
-  .form-group textarea:focus,
-  .form-group select:focus {
-    border-color: #b18458;
-    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
-  }
-
-  .cancel-button {
-    background: #4b5563;
-    color: #f9fafb;
-  }
-
-  .cancel-button:hover {
-    background: #6b7280;
-  }
-}
 
 
 /* Multi-select */
@@ -720,15 +609,66 @@
   line-height: 1;
 }
 
-@media (prefers-color-scheme: dark) {
-  .select-items-link { color: #9ca3af; }
-  .select-items-link:hover { color: #d4a96a; }
-  .items-selection-bar { background: rgba(180, 83, 9, 0.15); border-color: #92400e; }
-  .items-selection-count { color: #fcd34d; }
-  .selection-bar-btn--secondary { background: #4b5563; color: #f3f4f6; }
-  .selection-bar-btn--secondary:hover:not(:disabled) { background: #6b7280; }
-  .selection-bar-btn--cancel { color: #9ca3af; border-color: #6b7280; }
-  .selection-bar-btn--cancel:hover:not(:disabled) { background: #4b5563; color: #f3f4f6; }
-  .reference-card--selected { background: rgba(177, 132, 88, 0.1); }
-  .item-select-checkbox { background: #374151; border-color: #6b7280; }
+
+
+/* ==========================================================================
+   Clean link cards
+   ========================================================================== */
+.project-references .references-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
 }
+.project-references .reference-card {
+  border-left: none;
+  border: 1px solid var(--d2d-line);
+  border-radius: 14px;
+  box-shadow: none;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.project-references .reference-card:hover { transform: none; box-shadow: 0 8px 24px rgba(60, 40, 20, 0.08); border-color: var(--d2d-line-strong); }
+.project-references .reference-header { margin-bottom: 2px; }
+.project-references .source-icon { font-size: 0.95rem; }
+.project-references .source-label { font-size: 0.72rem; letter-spacing: 0.06em; }
+.project-references .reference-title {
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 1.02rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--d2d-ink);
+}
+.project-references .reference-description { margin: 0; color: var(--d2d-ink-muted); font-size: 0.9rem; }
+.project-references .reference-link {
+  display: block;
+  color: var(--diy-primary-dark);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.project-references .reference-link .external-icon { margin-left: 4px; }
+.project-references .reference-date { font-size: 0.78rem; color: var(--d2d-ink-faint); }
+.project-references .reference-actions { opacity: 0; transition: opacity 0.15s ease; }
+.project-references .reference-card:hover .reference-actions,
+.project-references .reference-actions:focus-within { opacity: 1; }
+@media (hover: none) { .project-references .reference-actions { opacity: 1; } }
+.project-references .reference-actions button {
+  background: none;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--d2d-ink-muted);
+  padding: 0;
+}
+.project-references .reference-actions button:hover { background: var(--d2d-surface-muted); color: var(--d2d-ink); }
+.project-references .reference-actions .delete-button:hover { background: #fdecea; color: #c0392b; }
+.project-references .reference-card--selected { border-color: var(--diy-primary); background: rgba(177, 132, 88, 0.05); }

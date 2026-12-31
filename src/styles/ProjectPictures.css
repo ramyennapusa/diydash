@@ -1009,58 +1009,9 @@
     padding: 0.625rem 0.875rem;
     font-size: 0.8125rem;
   }
-    font-size: 1rem;
-  }
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .pictures-header h3 {
-    color: #f9fafb;
-  }
 
-  .pictures-header p {
-    color: #d1d5db;
-  }
-
-  .empty-state h3 {
-    color: #f3f4f6;
-  }
-
-  .empty-state {
-    color: #9ca3af;
-  }
-
-  .picture-card {
-    background: #374151;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  }
-
-  .picture-caption {
-    color: #d1d5db;
-  }
-
-  .image-error {
-    background: #4b5563;
-    color: #9ca3af;
-  }
-
-  .image-loading {
-    background: #4b5563;
-  }
-
-  .lightbox-content {
-    background: #374151;
-  }
-
-  .lightbox-info {
-    background: #374151;
-  }
-
-  .lightbox-caption {
-    color: #f9fafb;
-  }
-}
 
 /* Multi-select */
 .pictures-select-row {
@@ -1511,111 +1462,9 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .select-pictures-link {
-    color: #9ca3af;
-  }
 
-  .select-pictures-link:hover {
-    color: #d4a96a;
-  }
 
-  .pictures-selection-bar {
-    background: rgba(180, 83, 9, 0.15);
-    border-color: #92400e;
-  }
 
-  .pictures-selection-count {
-    color: #fcd34d;
-  }
-
-  .selection-bar-btn--secondary {
-    background: #4b5563;
-    color: #f3f4f6;
-  }
-
-  .selection-bar-btn--secondary:hover:not(:disabled) {
-    background: #6b7280;
-  }
-
-  .selection-bar-btn--cancel {
-    color: #9ca3af;
-    border-color: #6b7280;
-  }
-
-  .selection-bar-btn--cancel:hover:not(:disabled) {
-    background: #4b5563;
-    color: #f3f4f6;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .upload-modal {
-    background: #374151;
-  }
-
-  .upload-modal-header {
-    border-bottom-color: #4b5563;
-  }
-
-  .upload-modal-header h3 {
-    color: #f9fafb;
-  }
-
-  .upload-form .form-group label {
-    color: #f3f4f6;
-  }
-
-  .upload-form .form-group input[type="text"],
-  .upload-form .form-group select {
-    background: #4b5563;
-    border-color: #6b7280;
-    color: #f9fafb;
-  }
-
-  .upload-form .form-group input:focus,
-  .upload-form .form-group select:focus {
-    border-color: #b18458;
-    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
-  }
-
-  .upload-preview {
-    background: #4b5563;
-  }
-
-  .preview-placeholder {
-    color: #9ca3af;
-  }
-
-  .upload-form .cancel-button {
-    background: #4b5563;
-    color: #f9fafb;
-  }
-
-  .upload-form .cancel-button:hover {
-    background: #6b7280;
-  }
-
-  .previews-title {
-    color: #f3f4f6;
-  }
-
-  .preview-image-wrapper {
-    background: #4b5563;
-    border-color: #6b7280;
-  }
-
-  .preview-caption-input {
-    background: #4b5563;
-    border-color: #6b7280;
-    color: #f9fafb;
-  }
-
-  .preview-caption-input:focus {
-    border-color: #b18458;
-    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2);
-  }
-}
 
 @media (max-width: 768px) {
   .upload-previews-grid {
@@ -1739,3 +1588,19 @@
   padding: 2px 14px 6px;
 }
 .lightbox-likers-row { padding: 6px 14px; }
+
+/* ==========================================================================
+   Clean photo grid
+   ========================================================================== */
+.project-pictures .pictures-grid { column-width: 260px; column-gap: 16px; }
+.project-pictures .picture-card {
+  border-radius: 14px;
+  box-shadow: none;
+  margin-bottom: 16px;
+  background: transparent;
+}
+.project-pictures .picture-card:hover { transform: none; box-shadow: 0 8px 24px rgba(60, 40, 20, 0.12); }
+.project-pictures .picture-container { border-radius: 14px; }
+.project-pictures .picture-image:hover { transform: scale(1.02); }
+.project-pictures .picture-info { padding: 8px 4px 2px; background: transparent; }
+.project-pictures .picture-caption { margin: 0; font-size: 0.9rem; color: var(--d2d-ink-muted); }

@@ -23,7 +23,7 @@ describe('ProjectNotes', () => {
   test('shows empty state and hides add for viewers', () => {
     render(<ProjectNotes notes={[]} projectId="p1" canEdit={false} />)
     expect(screen.getByText('No notes yet')).toBeInTheDocument()
-    expect(screen.queryByText('+ New note')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('New note')).not.toBeInTheDocument()
   })
 
   test('adds a note on top of the latest saved notes', async () => {
@@ -31,7 +31,7 @@ describe('ProjectNotes', () => {
     apiClient.getProject.mockResolvedValueOnce({ notes: [existing] })
     const onUpdate = jest.fn()
     render(<ProjectNotes notes={[]} projectId="p1" canEdit currentUserEmail="Me@x.com" onUpdate={onUpdate} />)
-    fireEvent.click(screen.getByText('+ New note'))
+    fireEvent.click(screen.getByLabelText('New note'))
     fireEvent.change(screen.getByPlaceholderText('Title'), { target: { value: 'Paint colours' } })
     fireEvent.change(screen.getByPlaceholderText('Start writing…'), { target: { value: 'Sage green' } })
     fireEvent.click(screen.getByText('Save'))
@@ -110,7 +110,7 @@ describe('ProjectBudget', () => {
   test('adds an expense on top of the latest budget', async () => {
     apiClient.getProject.mockResolvedValueOnce({ budget })
     render(<ProjectBudget budget={budget} projectId="p1" canEdit onUpdate={jest.fn()} />)
-    fireEvent.click(screen.getByText('+ Add expense'))
+    fireEvent.click(screen.getByLabelText('Add expense'))
     fireEvent.change(screen.getByLabelText('Expense name'), { target: { value: 'Tiles' } })
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '75.50' } })
     fireEvent.click(screen.getByText('Save'))

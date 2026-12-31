@@ -3,6 +3,7 @@ import '../styles/ProjectPictures.css'
 import apiClient from '../services/api'
 import { fileToUploadJpeg } from '../utils/avatarImage'
 import ResolvedImage from './ResolvedImage'
+import { PlusIcon, TrashIcon, PhotosIcon, ChevronDownIcon, HeartIcon } from './Icons'
 import { PersonLabel } from './Avatar'
 import { MarkupLayer, MarkupToolbar } from './PictureMarkup'
 import { MARKUP_COLORS, markupReducer, sameMarkup, startMarkup, withoutEmptyText } from '../utils/markup'
@@ -755,18 +756,15 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, c
 
   if (!hasPictures && !showUploadForm) {
     return (
-      <div className="pictures-empty">
-        <div className="empty-state">
-          <span className="empty-icon">📸</span>
-          <h3>No Pictures Yet</h3>
-          <p>Upload pictures to track your project progress.</p>
-          <button 
-            className="upload-button"
-            onClick={() => setShowUploadForm(true)}
-          >
-            + Upload Picture
+      <div className="tab-empty">
+        <PhotosIcon size={40} strokeWidth={1.3} />
+        <h3>No photos yet</h3>
+        <p>Upload pictures to track your project progress.</p>
+        {!isDemo && (
+          <button type="button" className="tab-primary-button" onClick={() => setShowUploadForm(true)}>
+            <PlusIcon size={16} strokeWidth={2.2} /> Upload photos
           </button>
-        </div>
+        )}
       </div>
     )
   }
@@ -813,73 +811,62 @@ const ProjectPictures = ({ pictures = [], projectId, onUpdate, isDemo = false, c
 
   return (
     <div className="project-pictures">
-      <div className="pictures-header">
-        <div></div>
-        {!isDemo && (
-          <button
-            className="upload-button"
-            onClick={() => setShowUploadForm(true)}
-          >
-            + Upload Picture
+      {isSelectionMode ? (
+        <div className="tab-action-row tab-action-row--selecting">
+          <button type="button" className="tab-text-button" onClick={handleExitSelectionMode} disabled={deletingSelected}>Cancel</button>
+          <span className="tab-action-title">{selectedPictureIds.size} selected</span>
+          <button type="button" className="tab-text-button" onClick={handleSelectAll}>
+            {selectedPictureIds.size === visiblePictures.length ? 'Deselect all' : 'Select all'}
           </button>
-        )}
-      </div>
-
-      {(hasAnyLikes || likeFilter !== 'all') && (
-        <div className="pictures-like-filter">
-          <label htmlFor="picture-like-filter" className="pictures-like-filter-label">♥ Show</label>
-          <select
-            id="picture-like-filter"
-            className={`pictures-like-filter-select${likeFilter !== 'all' ? ' pictures-like-filter-select--on' : ''}`}
-            value={likeFilter}
-            onChange={(e) => { setLikeFilter(e.target.value); setSelectedPictureIds(new Set()) }}
-          >
-            <option value="all">All pictures</option>
-            {filterPeople.map(email => (
-              <option key={email} value={email}>
-                {email === me ? 'Liked by me' : `Liked by ${(profileOf(email).name || '').trim() || email}`}
-              </option>
-            ))}
-            {everyone.length > 1 && <option value="everyone">Liked by everyone</option>}
-          </select>
         </div>
-      )}
-
-      {!isDemo && hasPictures && !isSelectionMode && (
-        <div className="pictures-select-row">
-          <button className="select-pictures-link" onClick={handleEnterSelectionMode}>
-            Select
-          </button>
+      ) : (
+        <div className="tab-action-row">
+          <span className="tab-action-count">
+            {visiblePictures.length} {visiblePictures.length === 1 ? 'photo' : 'photos'}
+          </span>
+          {(hasAnyLikes || likeFilter !== 'all') && (
+            <label className={`tab-select-chip${likeFilter !== 'all' ? ' is-active' : ''}`} title="Filter by likes">
+              <HeartIcon size={15} filled={likeFilter !== 'all'} />
+              <select
+                id="picture-like-filter"
+                aria-label="Show"
+                value={likeFilter}
+                onChange={(e) => { setLikeFilter(e.target.value); setSelectedPictureIds(new Set()) }}
+              >
+                <option value="all">All photos</option>
+                {filterPeople.map(email => (
+                  <option key={email} value={email}>
+                    {email === me ? 'Liked by me' : `Liked by ${(profileOf(email).name || '').trim() || email}`}
+                  </option>
+                ))}
+                {everyone.length > 1 && <option value="everyone">Liked by everyone</option>}
+              </select>
+              <ChevronDownIcon size={13} strokeWidth={2.2} />
+            </label>
+          )}
+          <span className="section-spacer" />
+          {!isDemo && hasPictures && (
+            <button type="button" className="tab-text-button" onClick={handleEnterSelectionMode}>Select</button>
+          )}
+          {!isDemo && (
+            <button type="button" className="tab-add-button" onClick={() => setShowUploadForm(true)} aria-label="Upload picture" title="Upload picture">
+              <PlusIcon size={18} strokeWidth={2.2} />
+            </button>
+          )}
         </div>
       )}
 
       {isSelectionMode && (
-        <div className="pictures-selection-bar">
-          <span className="pictures-selection-count">
-            {selectedPictureIds.size} selected
-          </span>
-          <div className="pictures-selection-actions">
-            <button
-              className="selection-bar-btn selection-bar-btn--secondary"
-              onClick={handleSelectAll}
-            >
-              {selectedPictureIds.size === visiblePictures.length ? 'Deselect All' : 'Select All'}
-            </button>
-            <button
-              className="selection-bar-btn selection-bar-btn--danger"
-              onClick={handleDeleteSelected}
-              disabled={selectedPictureIds.size === 0 || deletingSelected}
-            >
-              {deletingSelected ? 'Deleting…' : `Delete (${selectedPictureIds.size})`}
-            </button>
-            <button
-              className="selection-bar-btn selection-bar-btn--cancel"
-              onClick={handleExitSelectionMode}
-              disabled={deletingSelected}
-            >
-              Cancel
-            </button>
-          </div>
+        <div className="selection-delete-bar selection-delete-bar--top">
+          <button
+            type="button"
+            className="selection-delete-button"
+            onClick={handleDeleteSelected}
+            disabled={selectedPictureIds.size === 0 || deletingSelected}
+          >
+            <TrashIcon size={16} />
+            {deletingSelected ? 'Deleting…' : `Delete${selectedPictureIds.size > 0 ? ` ${selectedPictureIds.size}` : ''}`}
+          </button>
         </div>
       )}
 

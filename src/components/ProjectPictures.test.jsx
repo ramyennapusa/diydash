@@ -22,7 +22,7 @@ const mockPictures = [
 describe('ProjectPictures Component', () => {
   test('renders empty state when no pictures provided', () => {
     render(<ProjectPictures pictures={[]} />)
-    expect(screen.getByText('No Pictures Yet')).toBeInTheDocument()
+    expect(screen.getByText('No photos yet')).toBeInTheDocument()
     expect(
       screen.getByText('Upload pictures to track your project progress.')
     ).toBeInTheDocument()

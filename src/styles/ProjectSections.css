@@ -284,3 +284,67 @@
 .tabs-choice-list label:hover { background: var(--diy-bg-secondary); }
 .tabs-choice-list input { width: 18px; height: 18px; accent-color: var(--diy-primary); }
 .tabs-choice-hint { color: var(--diy-text-muted); font-size: 0.85rem; margin: 0; }
+
+
+/* ---- Match the other tabs: white lists, line icons ---- */
+.section-tab .section-tab-header { min-height: 38px; }
+.note-card { background: #fff; border-color: var(--d2d-line); }
+.note-card:hover { border-color: var(--d2d-line-strong); box-shadow: 0 8px 24px rgba(60, 40, 20, 0.08); }
+.note-card-title { font-family: 'Source Sans 3', system-ui, sans-serif; }
+
+.documents-list,
+.expenses-list {
+  gap: 0;
+  background: #fff;
+  border: 1px solid var(--d2d-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.document-row,
+.expense-row { background: transparent; border-radius: 0; padding: 12px 16px; }
+.document-row + .document-row,
+.expense-row + .expense-row { border-top: 1px solid var(--d2d-line); }
+.document-row:hover,
+.expense-row:hover { background: #fcfaf6; }
+
+.document-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  font-size: 1rem;
+  color: var(--diy-primary-dark);
+  background: rgba(177, 132, 88, 0.12);
+}
+.document-icon em {
+  position: absolute;
+  bottom: -4px;
+  right: -6px;
+  font-style: normal;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: currentColor;
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+.document-icon em { color: #fff; background: var(--diy-primary-dark); }
+.document-icon--pdf { color: #c0392b; background: rgba(192, 57, 43, 0.1); }
+.document-icon--pdf em { background: #c0392b; }
+.document-icon--sheet { color: var(--d2d-done); background: rgba(95, 138, 116, 0.12); }
+.document-icon--sheet em { background: var(--d2d-done); }
+.document-icon--image { color: var(--d2d-planning); background: rgba(107, 143, 181, 0.12); }
+.document-icon--image em { background: var(--d2d-planning); }
+.document-icon--slides { color: #d4772c; background: rgba(212, 119, 44, 0.12); }
+.document-icon--slides em { background: #d4772c; }
+.section-icon-button { display: grid; place-items: center; color: var(--d2d-ink-muted); border-radius: 50%; }
+.section-icon-button:hover { background: var(--d2d-surface-muted); color: var(--d2d-ink); }
+.section-icon-button--danger:hover { background: #fdecea; color: #c0392b; }
+
+.budget-summary { background: #fff; border: 1px solid var(--d2d-line); }
+.budget-spent { color: var(--d2d-ink); }
+.expense-check { display: grid; place-items: center; }
+.expense-amount { color: var(--d2d-ink); }
+.expense-form { background: #fff; border: 1px solid var(--d2d-line); }

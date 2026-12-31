@@ -9,12 +9,24 @@ const renderWithRouter = (component) =>
   render(<MemoryRouter>{component}</MemoryRouter>)
 
 describe('ProjectsList Component', () => {
-  test('renders main controls and stats', async () => {
+  test('renders heading, count and main controls', async () => {
     renderWithRouter(<ProjectsList />)
     expect(
       await screen.findByRole('button', { name: 'Create new project' })
     ).toBeInTheDocument()
-    expect(screen.getByText('Total Projects')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
+    expect(await screen.findByText(/of \d+ projects/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Filter/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'List view' })).toBeInTheDocument()
+  })
+
+  test('switches to list view and remembers it', async () => {
+    localStorage.clear()
+    renderWithRouter(<ProjectsList />)
+    await screen.findByText('Project B')
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }))
+    expect(screen.getByText('Project B').closest('.pc-row')).toBeInTheDocument()
+    expect(localStorage.getItem('projectsLayout')).toBe('list')
   })
 
   test('loads projects from API; default status filter shows In Progress and Planning only', async () => {

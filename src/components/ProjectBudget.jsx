@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import apiClient from '../services/api'
 import { newId, errorMessage } from './projectSectionUtils'
+import { PlusIcon, CheckIcon } from './Icons'
 import '../styles/ProjectSections.css'
 
 const defaultCurrency = () => {
@@ -150,10 +151,12 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
         {editable && (
           <button
             type="button"
-            className="section-add-button"
+            className="tab-add-button"
             onClick={() => setExpenseForm({ id: newId('exp'), name: '', amount: '', paid: false, isNew: true })}
+            aria-label="Add expense"
+            title="Add expense"
           >
-            + Add expense
+            <PlusIcon size={18} strokeWidth={2.2} />
           </button>
         )}
       </div>
@@ -211,7 +214,7 @@ const ProjectBudget = ({ budget = null, projectId, onUpdate, canEdit = false, is
                 disabled={!editable}
                 aria-label={x.paid ? `Mark ${x.name} as not paid` : `Mark ${x.name} as paid`}
               >
-                {x.paid ? '✓' : ''}
+                {x.paid ? <CheckIcon size={13} strokeWidth={3} /> : ''}
               </button>
               <button
                 type="button"

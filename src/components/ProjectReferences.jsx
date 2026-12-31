@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import '../styles/ProjectReferences.css'
 import apiClient from '../services/api'
+import { PlusIcon, TrashIcon, LinkIcon, FilterIcon, ChevronDownIcon, PencilIcon } from './Icons'
 
 const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = false }) => {
   const [showAddForm, setShowAddForm] = useState(false)
@@ -236,16 +237,15 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
   if (!references || references.length === 0) {
     return (
       <div className="references-empty">
-        <div className="empty-state">
-          <span className="empty-icon">🔗</span>
-          <h3>No References Yet</h3>
-          <p>Save useful links, tutorials, and inspiration from social media and websites.</p>
-          <button 
-            className="add-first-button"
-            onClick={() => setShowAddForm(true)}
-          >
-            + Add Your First Reference
-          </button>
+        <div className="tab-empty">
+          <LinkIcon size={40} strokeWidth={1.3} />
+          <h3>No links yet</h3>
+          <p>Save tutorials, videos and inspiration from social media and websites.</p>
+          {!isDemo && (
+            <button type="button" className="tab-primary-button" onClick={() => setShowAddForm(true)}>
+              <PlusIcon size={16} strokeWidth={2.2} /> Add a link
+            </button>
+          )}
         </div>
 
         {/* Add Form Modal */}
@@ -253,7 +253,7 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
           <div className="form-modal-overlay" onClick={handleCancel}>
             <div className="form-modal" onClick={(e) => e.stopPropagation()}>
               <div className="form-header">
-                <h3>{editingId ? 'Edit Reference' : 'Add Reference'}</h3>
+                <h3>{editingId ? 'Edit link' : 'Add link'}</h3>
                 <button className="close-button" onClick={handleCancel}>✕</button>
               </div>
               
@@ -332,68 +332,60 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
 
   return (
     <div className="project-references">
-      <div className="references-header">
-        <div>
-          <h3>References & Links</h3>
-          <p>Save useful links, tutorials, and inspiration from social media and websites</p>
-        </div>
-        {!isDemo && (
-          <button
-            className="add-reference-button"
-            onClick={() => setShowAddForm(true)}
-          >
-            + Add Reference
+      {isSelectionMode ? (
+        <div className="tab-action-row tab-action-row--selecting">
+          <button type="button" className="tab-text-button" onClick={handleExitSelectionMode} disabled={deletingSelected}>Cancel</button>
+          <span className="tab-action-title">{selectedRefIds.size} selected</span>
+          <button type="button" className="tab-text-button" onClick={handleSelectAllRefs}>
+            {selectedRefIds.size === filteredReferences.length ? 'Deselect all' : 'Select all'}
           </button>
-        )}
-      </div>
-
-      {/* Type Filter */}
-      {references.length > 0 && (
-        <div className="type-filter">
-          <label htmlFor="type-select">Filter by source:</label>
-          <select 
-            id="type-select"
-            value={filterType} 
-            onChange={(e) => setFilterType(e.target.value)}
-            className="type-select"
-          >
-            {availableTypes.map(type => (
-              <option key={type} value={type}>
-                {type === 'all' ? 'All Sources' : `${getSourceIcon(type)} ${getSourceLabel(type)}`}
-              </option>
-            ))}
-          </select>
+        </div>
+      ) : (
+        <div className="tab-action-row">
+          <span className="tab-action-count">
+            {references.length} {references.length === 1 ? 'link' : 'links'}
+          </span>
+          {references.length > 0 && (
+            <label className={`tab-select-chip${filterType !== 'all' ? ' is-active' : ''}`}>
+              <FilterIcon size={15} />
+              <select
+                id="type-select"
+                aria-label="Filter by source"
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value)}
+              >
+                {availableTypes.map(type => (
+                  <option key={type} value={type}>
+                    {type === 'all' ? 'All sources' : getSourceLabel(type)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDownIcon size={13} strokeWidth={2.2} />
+            </label>
+          )}
+          <span className="section-spacer" />
+          {!isDemo && references.length > 0 && (
+            <button type="button" className="tab-text-button" onClick={handleEnterSelectionMode}>Select</button>
+          )}
+          {!isDemo && (
+            <button type="button" className="tab-add-button" onClick={() => setShowAddForm(true)} aria-label="Add link" title="Add link">
+              <PlusIcon size={18} strokeWidth={2.2} />
+            </button>
+          )}
         </div>
       )}
 
-      {/* Select link + selection bar */}
-      {!isDemo && references.length > 0 && !isSelectionMode && (
-        <div className="items-select-row">
-          <button className="select-items-link" onClick={handleEnterSelectionMode}>Select</button>
-        </div>
-      )}
       {isSelectionMode && (
-        <div className="items-selection-bar">
-          <span className="items-selection-count">{selectedRefIds.size} selected</span>
-          <div className="items-selection-actions">
-            <button className="selection-bar-btn selection-bar-btn--secondary" onClick={handleSelectAllRefs}>
-              {selectedRefIds.size === filteredReferences.length ? 'Deselect All' : 'Select All'}
-            </button>
-            <button
-              className="selection-bar-btn selection-bar-btn--danger"
-              onClick={handleDeleteSelected}
-              disabled={selectedRefIds.size === 0 || deletingSelected}
-            >
-              {deletingSelected ? 'Deleting…' : `Delete (${selectedRefIds.size})`}
-            </button>
-            <button
-              className="selection-bar-btn selection-bar-btn--cancel"
-              onClick={handleExitSelectionMode}
-              disabled={deletingSelected}
-            >
-              Cancel
-            </button>
-          </div>
+        <div className="selection-delete-bar selection-delete-bar--top">
+          <button
+            type="button"
+            className="selection-delete-button"
+            onClick={handleDeleteSelected}
+            disabled={selectedRefIds.size === 0 || deletingSelected}
+          >
+            <TrashIcon size={16} />
+            {deletingSelected ? 'Deleting…' : `Delete${selectedRefIds.size > 0 ? ` ${selectedRefIds.size}` : ''}`}
+          </button>
         </div>
       )}
 
@@ -434,15 +426,17 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
                       className="edit-button"
                       onClick={() => handleEdit(reference)}
                       title="Edit"
+                      aria-label="Edit"
                     >
-                      ✏️
+                      <PencilIcon size={16} />
                     </button>
                     <button
                       className="delete-button"
                       onClick={() => handleDelete(reference.id)}
                       title="Delete"
+                      aria-label="Delete"
                     >
-                      🗑️
+                      <TrashIcon size={16} />
                     </button>
                   </div>
                 )}

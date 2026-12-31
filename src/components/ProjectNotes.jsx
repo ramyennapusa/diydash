@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import apiClient from '../services/api'
 import { memberName, shortDate, newId, errorMessage } from './projectSectionUtils'
+import { PlusIcon, NoteIcon } from './Icons'
 import '../styles/ProjectSections.css'
 
 const noteTitle = (n) => {
@@ -76,11 +77,12 @@ const ProjectNotes = ({ notes = [], projectId, onUpdate, canEdit = false, curren
         {editable && (
           <button
             type="button"
-            className="section-add-button"
+            className="tab-add-button"
             onClick={() => setEditing({ id: newId('note'), title: '', body: '', isNew: true })}
             aria-label="New note"
+            title="New note"
           >
-            + New note
+            <PlusIcon size={18} strokeWidth={2.2} />
           </button>
         )}
       </div>
@@ -88,10 +90,15 @@ const ProjectNotes = ({ notes = [], projectId, onUpdate, canEdit = false, curren
       {error && <div className="section-error" role="alert">{error}</div>}
 
       {list.length === 0 ? (
-        <div className="section-empty">
-          <div className="section-empty-icon" aria-hidden="true">📝</div>
+        <div className="tab-empty">
+          <NoteIcon size={40} strokeWidth={1.3} />
           <h3>No notes yet</h3>
           <p>Jot down ideas, measurements and decisions for this project.</p>
+          {editable && (
+            <button type="button" className="tab-primary-button" onClick={() => setEditing({ id: newId('note'), title: '', body: '', isNew: true })}>
+              <PlusIcon size={16} strokeWidth={2.2} /> New note
+            </button>
+          )}
         </div>
       ) : (
         <ul className="notes-list">

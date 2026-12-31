@@ -28,9 +28,9 @@ const mockTasks = [
 describe('ProjectTasks Component', () => {
   test('renders empty state when no tasks provided', () => {
     render(<ProjectTasks tasks={[]} />)
-    expect(screen.getByText('No Tasks Yet')).toBeInTheDocument()
+    expect(screen.getByText('No tasks yet')).toBeInTheDocument()
     expect(
-      screen.getByText('Create your first task to start tracking your project progress.')
+      screen.getByText('Type your first task below, or let us suggest some.')
     ).toBeInTheDocument()
   })
 

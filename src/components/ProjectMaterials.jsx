@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import '../styles/ProjectMaterials.css'
 import apiClient from '../services/api'
+import { PlusIcon, TrashIcon, BagIcon, PencilIcon, CheckIcon } from './Icons'
 import { suppliesPatch } from '../utils/suppliesUtils'
 
 /** Shorten a URL for display (e.g. show domain or truncate). href stays full URL. */
@@ -232,55 +233,41 @@ const ProjectMaterials = ({ materials = [], projectId, onUpdate, isDemo = false 
     )
   }
 
+  const boughtCount = localSupplies.filter(s => s.purchased).length
+
   return (
     <div className="project-materials">
-      <div className="materials-header">
-        <div>
-          <h3>Supplies</h3>
-          <p>Everything you need to complete this project</p>
+      {isSelectionMode ? (
+        <div className="tab-action-row tab-action-row--selecting">
+          <button type="button" className="tab-text-button" onClick={handleExitSelectionMode} disabled={deletingSelected}>Cancel</button>
+          <span className="tab-action-title">{selectedSupplyIds.size} selected</span>
+          <button type="button" className="tab-text-button" onClick={handleSelectAllSupplies}>
+            {selectedSupplyIds.size === localSupplies.length ? 'Deselect all' : 'Select all'}
+          </button>
         </div>
-      </div>
-
-      {projectId && !isDemo && (
-        <div className="quick-add-container">
-          <input
-            type="text"
-            className="quick-add-input"
-            placeholder="Type item name and press Enter"
-            value={quickAddInput}
-            onChange={(e) => setQuickAddInput(e.target.value)}
-            onKeyDown={handleQuickAddKeyDown}
-          />
+      ) : (
+        <div className="tab-action-row">
+          <span className="tab-action-count">
+            {localSupplies.length} {localSupplies.length === 1 ? 'item' : 'items'}
+            {boughtCount > 0 && ` · ${boughtCount} bought`}
+          </span>
+          <span className="section-spacer" />
+          {projectId && !isDemo && localSupplies.length > 0 && (
+            <button type="button" className="tab-text-button" onClick={handleEnterSelectionMode}>Select</button>
+          )}
+          {projectId && !isDemo && (
+            <button type="button" className="tab-add-button" onClick={() => setShowAddForm(true)} aria-label="Add item" title="Add item with details">
+              <PlusIcon size={18} strokeWidth={2.2} />
+            </button>
+          )}
         </div>
       )}
 
-      {projectId && !isDemo && localSupplies.length > 0 && !isSelectionMode && (
-        <div className="items-select-row">
-          <button className="select-items-link" onClick={handleEnterSelectionMode}>Select</button>
-        </div>
-      )}
-      {isSelectionMode && (
-        <div className="items-selection-bar">
-          <span className="items-selection-count">{selectedSupplyIds.size} selected</span>
-          <div className="items-selection-actions">
-            <button className="selection-bar-btn selection-bar-btn--secondary" onClick={handleSelectAllSupplies}>
-              {selectedSupplyIds.size === localSupplies.length ? 'Deselect All' : 'Select All'}
-            </button>
-            <button
-              className="selection-bar-btn selection-bar-btn--danger"
-              onClick={handleDeleteSelected}
-              disabled={selectedSupplyIds.size === 0 || deletingSelected}
-            >
-              {deletingSelected ? 'Deleting…' : `Delete (${selectedSupplyIds.size})`}
-            </button>
-            <button
-              className="selection-bar-btn selection-bar-btn--cancel"
-              onClick={handleExitSelectionMode}
-              disabled={deletingSelected}
-            >
-              Cancel
-            </button>
-          </div>
+      {localSupplies.length === 0 && (
+        <div className="tab-empty tab-empty--compact">
+          <BagIcon size={40} strokeWidth={1.3} />
+          <h3>No supplies yet</h3>
+          <p>List what you need to buy or gather. Tick items off as you get them.</p>
         </div>
       )}
 
@@ -293,6 +280,35 @@ const ProjectMaterials = ({ materials = [], projectId, onUpdate, isDemo = false 
         selectedIds={selectedSupplyIds}
         onSelect={handleToggleSelectSupply}
       />
+
+      {isSelectionMode && (
+        <div className="selection-delete-bar">
+          <button
+            type="button"
+            className="selection-delete-button"
+            onClick={handleDeleteSelected}
+            disabled={selectedSupplyIds.size === 0 || deletingSelected}
+          >
+            <TrashIcon size={16} />
+            {deletingSelected ? 'Deleting…' : `Delete${selectedSupplyIds.size > 0 ? ` ${selectedSupplyIds.size}` : ''}`}
+          </button>
+        </div>
+      )}
+
+      {projectId && !isDemo && !isSelectionMode && (
+        <div className="supplies-composer">
+          <span className="task-composer-icon" aria-hidden="true"><PlusIcon size={16} strokeWidth={2.2} /></span>
+          <input
+            type="text"
+            className="quick-add-input"
+            placeholder="Add an item — press Enter to save"
+            aria-label="Add an item"
+            value={quickAddInput}
+            onChange={(e) => setQuickAddInput(e.target.value)}
+            onKeyDown={handleQuickAddKeyDown}
+          />
+        </div>
+      )}
 
       {showAddForm && projectId && !isDemo && (
         <div className="form-modal-overlay" onClick={resetForm}>
@@ -382,13 +398,7 @@ const ProjectMaterials = ({ materials = [], projectId, onUpdate, isDemo = false 
 }
 
 const SuppliesList = ({ supplies, onToggle, onEdit, onDelete, isSelectionMode, selectedIds, onSelect }) => {
-  if (supplies.length === 0) {
-    return (
-      <div className="empty-filtered">
-        <p>No items yet. Add supplies using the field above.</p>
-      </div>
-    )
-  }
+  if (supplies.length === 0) return null
 
   return (
     <div className="materials-list-simple">
@@ -404,7 +414,7 @@ const SuppliesList = ({ supplies, onToggle, onEdit, onDelete, isSelectionMode, s
           <div className="item-checkbox-simple">
             {isSelectionMode ? (
               <div className={`item-select-checkbox${isSelected ? ' item-select-checkbox--checked' : ''}`}>
-                {isSelected && <span className="item-select-check">✓</span>}
+                {isSelected && <span className="item-select-check"><CheckIcon size={13} strokeWidth={3} /></span>}
               </div>
             ) : (
               <>
@@ -416,7 +426,7 @@ const SuppliesList = ({ supplies, onToggle, onEdit, onDelete, isSelectionMode, s
                   readOnly={!onToggle}
                 />
                 <label htmlFor={`supply-${item.id}`} className="checkbox-label-simple">
-                  <span className="checkmark-simple">✓</span>
+                  <span className="checkmark-simple"><CheckIcon size={13} strokeWidth={3} /></span>
                 </label>
               </>
             )}
@@ -433,8 +443,9 @@ const SuppliesList = ({ supplies, onToggle, onEdit, onDelete, isSelectionMode, s
                       className="edit-button-simple"
                       onClick={() => onEdit(item)}
                       title="Edit"
+                      aria-label="Edit"
                     >
-                      ✏️
+                      <PencilIcon size={16} />
                     </button>
                   )}
                   {onDelete && (
@@ -443,49 +454,34 @@ const SuppliesList = ({ supplies, onToggle, onEdit, onDelete, isSelectionMode, s
                       className="delete-button-simple"
                       onClick={() => onDelete(item.id)}
                       title="Delete"
+                      aria-label="Delete"
                     >
-                      🗑️
+                      <TrashIcon size={16} />
                     </button>
                   )}
                 </div>
               )}
             </div>
 
-            <div className="item-details-simple">
-              {item.quantity && (
-                <div className="detail-item">
-                  <span className="detail-label">Quantity:</span>
-                  <span className="detail-value">{item.quantity}</span>
-                </div>
-              )}
-              {item.size && (
-                <div className="detail-item">
-                  <span className="detail-label">Size:</span>
-                  <span className="detail-value">{item.size}</span>
-                </div>
-              )}
-              {item.shoppingLink && (
-                <div className="detail-item">
-                  <span className="detail-label">Link:</span>
+            {(item.quantity || item.size || item.shoppingLink) && (
+              <div className="item-meta-inline">
+                {item.quantity && <span>{item.quantity}</span>}
+                {item.size && <span>{item.size}</span>}
+                {item.shoppingLink && (
                   <a
                     href={item.shoppingLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="shopping-link-simple"
                     title={item.shoppingLink}
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    {shortLinkDisplay(item.shoppingLink)}
-                    <span className="external-icon">↗</span>
+                    {shortLinkDisplay(item.shoppingLink)} ↗
                   </a>
-                </div>
-              )}
-              {item.notes && (
-                <div className="detail-item">
-                  <span className="detail-label">Notes:</span>
-                  <span className="detail-value">{item.notes}</span>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
+            {item.notes && <p className="item-notes-inline">{item.notes}</p>}
           </div>
         </div>
         )

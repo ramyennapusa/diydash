@@ -3,6 +3,7 @@ import '../styles/ProjectTasks.css'
 import '../styles/DemoHints.css'
 import apiClient from '../services/api'
 import Avatar from './Avatar'
+import { PlusIcon, SparkleIcon, TasksIcon, TrashIcon, CheckIcon, XIcon, UsersIcon } from './Icons'
 
 const normalizeTaskTitle = (title) => (title || '').trim().toLowerCase().replace(/\s+/g, ' ')
 
@@ -53,11 +54,13 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
   const [suggestStep, setSuggestStep] = useState('details')
   const editorRef = useRef(null)
 
-  // Return focus to the task input after each task is saved
+  // Return focus to the task input after each task is saved (not on first load, which would scroll the page)
+  const wasCreatingRef = useRef(false)
   useEffect(() => {
-    if (!creating && editorRef.current) {
+    if (wasCreatingRef.current && !creating && editorRef.current) {
       editorRef.current.focus()
     }
+    wasCreatingRef.current = creating
   }, [creating])
 
   const taskToPayload = (task) => ({
@@ -340,7 +343,8 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
       disabled={!canSuggest || addingSuggestions}
       title={projectTitle.trim() ? 'Get AI task ideas for this project' : 'Add a project title to get suggestions'}
     >
-      {addingSuggestions ? 'Adding tasks…' : '✨ Suggest tasks'}
+      <SparkleIcon size={15} />
+      <span>{addingSuggestions ? 'Adding tasks…' : 'Suggest tasks'}</span>
     </button>
   ) : null
 
@@ -823,27 +827,26 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
   if (!tasks || tasks.length === 0) {
     return (
       <div className="project-tasks">
-        <div className="tasks-empty">
-          <div className="empty-state">
-            <span className="empty-icon">✅</span>
-            <h3>No Tasks Yet</h3>
-            <p>Create your first task to start tracking your project progress.</p>
-            {suggestButton && <div className="tasks-empty-suggest">{suggestButton}</div>}
-          </div>
+        <div className="tab-empty">
+          <TasksIcon size={40} strokeWidth={1.3} />
+          <h3>No tasks yet</h3>
+          <p>{isDemo ? 'Tasks for this project will show here.' : 'Type your first task below, or let us suggest some.'}</p>
+          {suggestButton}
         </div>
         {suggestModal}
 
         {/* Canvas Task Editor */}
-        <div
+        {!isDemo && <div
           className="task-notepad-container"
           onClick={() => editorRef.current?.focus()}
         >
+          <span className="task-composer-icon" aria-hidden="true"><PlusIcon size={16} strokeWidth={2.2} /></span>
           <div
             ref={editorRef}
             contentEditable={!creating}
             suppressContentEditableWarning
             className="task-rich-editor"
-            data-placeholder="Type a task and press Enter..."
+            data-placeholder="Add a task — press Enter to save"
             onKeyDown={handleNewTaskKeyDown}
             onPaste={(e) => {
               e.preventDefault()
@@ -854,7 +857,7 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
             aria-label="New task input"
             aria-multiline="false"
           />
-        </div>
+        </div>}
       </div>
     )
   }
@@ -862,81 +865,45 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
   // Sort tasks by order
   const sortedTasks = [...tasks].sort((a, b) => (a.order || 0) - (b.order || 0))
 
-  // Calculate progress based on completed tasks
-  // Use taskStates for real-time updates, but fall back to task.completed if taskStates doesn't have it
-  const completedTasks = sortedTasks.filter(task => {
-    return taskStates[task.id] !== undefined ? taskStates[task.id] : (task.completed || false)
-  }).length
-  const totalTasks = sortedTasks.length
-  const progressPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
 
   return (
     <div className="project-tasks">
-      {/* Progress Bar */}
-      {totalTasks > 0 && (
-        <div className="progress-hint-wrapper">
-          {isDemo && (
-            <div className="demo-hint demo-hint--progress">Track your progress at a glance</div>
-          )}
-          <div className="progress-overview">
-            <div className="progress-bar-container">
-              <span className="progress-percentage">{progressPercentage}%</span>
-              <div className="progress-bar">
-                <div
-                  className="progress-fill"
-                  style={{ width: `${progressPercentage}%` }}
-                ></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Tasks List */}
       <div className="tasks-list">
         {!isDemo && sortedTasks.length > 0 && (
-          <div className="tasks-selection-bar">
-            {isSelectionMode ? (
-              <>
-                <label className="tasks-select-all">
-                  <input
-                    type="checkbox"
-                    checked={selectedTaskIds.size === sortedTasks.length && sortedTasks.length > 0}
-                    onChange={handleSelectAll}
-                  />
-                  {selectedTaskIds.size === sortedTasks.length ? 'Deselect All' : 'Select All'}
-                </label>
-                <span className="tasks-selected-count">
-                  {selectedTaskIds.size > 0 ? `${selectedTaskIds.size} selected` : ''}
-                </span>
-                <button
-                  className="tasks-delete-selected-btn"
-                  onClick={handleDeleteSelected}
-                  disabled={selectedTaskIds.size === 0 || deletingSelected}
-                >
-                  {deletingSelected ? 'Deleting…' : `Delete${selectedTaskIds.size > 0 ? ` (${selectedTaskIds.size})` : ''}`}
-                </button>
-                <button className="tasks-cancel-select-btn" onClick={handleExitSelectionMode}>
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <>
-                {suggestButton}
-                <button className="tasks-select-btn" onClick={handleEnterSelectionMode}>
-                  Select
-                </button>
-              </>
-            )}
-          </div>
+          isSelectionMode ? (
+            <div className="tab-action-row tab-action-row--selecting">
+              <button type="button" className="tab-text-button" onClick={handleExitSelectionMode}>Cancel</button>
+              <span className="tab-action-title">{selectedTaskIds.size} selected</span>
+              <button type="button" className="tab-text-button" onClick={handleSelectAll}>
+                {selectedTaskIds.size === sortedTasks.length ? 'Deselect all' : 'Select all'}
+              </button>
+            </div>
+          ) : (
+            <div className="tab-action-row">
+              <span className="tab-action-count">{sortedTasks.length} {sortedTasks.length === 1 ? 'task' : 'tasks'}</span>
+              <span className="section-spacer" />
+              {suggestButton}
+              <button type="button" className="tab-text-button" onClick={handleEnterSelectionMode}>Select</button>
+              <button
+                type="button"
+                className="tab-add-button"
+                onClick={() => editorRef.current?.focus()}
+                aria-label="Add a task"
+                title="Add a task"
+              >
+                <PlusIcon size={18} strokeWidth={2.2} />
+              </button>
+            </div>
+          )
         )}
         <div className="category-tasks">
           {sortedTasks.length === 0 ? (
-            <div className="tasks-empty">
-              <div className="empty-state">
-                <span className="empty-icon">📝</span>
-                <p>No tasks yet. Start typing below to add one.</p>
-              </div>
+            <div className="tab-empty">
+              <TasksIcon size={40} strokeWidth={1.3} />
+              <h3>No tasks yet</h3>
+              <p>{isDemo ? 'Tasks for this project will show here.' : 'Type your first task below, or let us suggest some.'}</p>
+              {suggestButton}
             </div>
           ) : (
             sortedTasks.map((task, index) => (
@@ -984,18 +951,33 @@ const ProjectTasks = ({ tasks: initialTasks = [], projectId, onUpdate, onStatusU
         </div>
       </div>
 
+      {isSelectionMode && (
+        <div className="selection-delete-bar">
+          <button
+            type="button"
+            className="selection-delete-button"
+            onClick={handleDeleteSelected}
+            disabled={selectedTaskIds.size === 0 || deletingSelected}
+          >
+            <TrashIcon size={16} />
+            {deletingSelected ? 'Deleting…' : `Delete${selectedTaskIds.size > 0 ? ` ${selectedTaskIds.size}` : ''}`}
+          </button>
+        </div>
+      )}
+
       {/* Canvas Task Editor */}
-      {!isDemo && (
+      {!isDemo && !isSelectionMode && (
         <div
           className="task-notepad-container"
           onClick={() => editorRef.current?.focus()}
         >
+          <span className="task-composer-icon" aria-hidden="true"><PlusIcon size={16} strokeWidth={2.2} /></span>
           <div
             ref={editorRef}
             contentEditable={!creating}
             suppressContentEditableWarning
             className="task-rich-editor"
-            data-placeholder="Type a task and press Enter..."
+            data-placeholder="Add a task — press Enter to save"
             onKeyDown={handleNewTaskKeyDown}
             onPaste={(e) => {
               e.preventDefault()
@@ -1175,7 +1157,7 @@ const TaskItem = ({
         </div>
       ) : (
         <>
-          <div className="task-drag-handle">⋮⋮</div>
+          <div className="task-drag-handle" aria-hidden="true">⋮⋮</div>
           <div className="task-checkbox-container">
             <input
               type="checkbox"
@@ -1186,7 +1168,7 @@ const TaskItem = ({
               className="task-checkbox"
             />
             <label htmlFor={`task-${task.id}`} className="checkbox-label">
-              <span className="checkmark">✓</span>
+              <span className="checkmark"><CheckIcon size={13} strokeWidth={3} /></span>
             </label>
           </div>
         </>
@@ -1290,7 +1272,7 @@ const TaskItem = ({
                   <span className="task-assign-more">+{assignees.length - 3}</span>
                 )}
               </span>
-            ) : '👤'}
+            ) : <UsersIcon size={17} />}
           </button>
         </div>
       )}
@@ -1303,7 +1285,7 @@ const TaskItem = ({
           title="Delete task"
           aria-label="Delete task"
         >
-          ×
+          <XIcon size={16} />
         </button>
       )}
     </div>
