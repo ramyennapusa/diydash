@@ -67,7 +67,11 @@ class Draft2DoneAPI {
           } catch (_) {}
           this.onUnauthorized?.();
         }
-        const errorMessage = data.message || data.error || `API request failed with status ${response.status}`;
+        let errorMessage = data.message || data.error || `API request failed with status ${response.status}`;
+        // Free plan limit: upgrading is only possible in the iPhone app for now.
+        if (response.status === 402 && data && data.code === 'PRO_REQUIRED' && !data.ownerMustUpgrade) {
+          errorMessage = `${errorMessage} You can upgrade in the Draft2Done iPhone app.`;
+        }
         const error = new Error(errorMessage);
         error.status = response.status;
         error.data = data;
@@ -193,6 +197,12 @@ class Draft2DoneAPI {
       localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
     return result;
+  }
+
+  // Draft2Done Pro: plan (free / pro), free limits and this account's usage. Purchases happen in the iPhone app.
+  async getSubscription() {
+    const res = await this.request('/subscription')
+    return res?.subscription || null
   }
 
   // Current user's profile (name, country, profile photo). Shared with the iPhone app.

@@ -7,6 +7,76 @@ import { APPEARANCES, getAppearance, setAppearance } from '../services/theme'
 import './Account.css'
 
 
+const APP_STORE_URL = 'https://apps.apple.com/app/id6763844085'
+
+/** "Mar 4, 2027" from an ISO date, or '' */
+function formatDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+/** Plan and usage. Upgrading and managing the subscription happen in the iPhone app for now. */
+export function ProPlanSection({ subscription, error }) {
+  if (error && !subscription) {
+    return (
+      <section className="account-section" aria-labelledby="settings-plan">
+        <h2 id="settings-plan" className="account-section-title">Draft2Done Pro</h2>
+        <p className="account-hint">Couldn't load your plan. Refresh the page to try again.</p>
+      </section>
+    )
+  }
+  if (!subscription) return null
+  const { isPro, complimentary, autoRenew, proExpiresAt, limits, usage } = subscription
+  const until = formatDate(proExpiresAt)
+  const rows = [
+    ['Active projects', usage?.activeProjects, limits?.activeProjects],
+    ['Task suggestions this month', usage?.aiSuggestionsThisMonth, limits?.aiSuggestionsPerMonth],
+    ['Files and receipts', usage?.files, limits?.files]
+  ]
+  return (
+    <section className="account-section" aria-labelledby="settings-plan">
+      <h2 id="settings-plan" className="account-section-title">Draft2Done Pro</h2>
+      <div className="settings-plan-row">
+        <span>Plan</span>
+        <span className={`settings-plan-badge ${isPro ? 'settings-plan-badge--pro' : ''}`}>{isPro ? 'Pro' : 'Free'}</span>
+      </div>
+      {isPro ? (
+        <>
+          <p className="account-hint">
+            {complimentary ? 'Complimentary Pro.' : until ? (autoRenew ? `Renews ${until}.` : `Pro until ${until}.`) : 'Pro is active.'}
+          </p>
+          {!complimentary && (
+            <p className="account-hint">To change or cancel your subscription, use the Draft2Done iPhone app (Settings → Manage subscription) or your Apple ID settings.</p>
+          )}
+        </>
+      ) : (
+        <>
+          <ul className="settings-usage">
+            {rows.map(([label, used, limit]) => (
+              <li key={label}>
+                <span>{label}</span>
+                <span className={used >= limit ? 'settings-usage--full' : ''}>{Math.min(used ?? 0, limit ?? 0)} of {limit}</span>
+              </li>
+            ))}
+            <li>
+              <span>People per project</span>
+              <span>Up to {limits?.peoplePerProject}</span>
+            </li>
+          </ul>
+          <p className="account-hint">
+            Pro gives you unlimited projects, task suggestions, files and sharing, plus budget export.
+            You can upgrade in the Draft2Done iPhone app (Settings → Upgrade to Pro), and Pro then works here too.
+          </p>
+          <a className="settings-plan-link" href={APP_STORE_URL} target="_blank" rel="noreferrer">
+            Get Draft2Done for iPhone <span aria-hidden="true">↗</span>
+          </a>
+        </>
+      )}
+    </section>
+  )
+}
+
 function Account({ user, onProfileUpdate, onLogout }) {
   const [name, setName] = useState(user?.name ?? '')
   const [appearance, setAppearanceState] = useState(getAppearance)
@@ -23,6 +93,16 @@ function Account({ user, onProfileUpdate, onLogout }) {
   const [deleting, setDeleting] = useState(false)
   const [photoSaving, setPhotoSaving] = useState(false)
   const fileInputRef = useRef(null)
+  const [subscription, setSubscription] = useState(null)
+  const [subscriptionError, setSubscriptionError] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    apiClient.getSubscription()
+      .then((s) => { if (!cancelled) setSubscription(s) })
+      .catch(() => { if (!cancelled) setSubscriptionError(true) })
+    return () => { cancelled = true }
+  }, [])
 
   // Only reset the fields when the saved values change (not when just the photo changes).
   useEffect(() => {
@@ -375,6 +455,8 @@ function Account({ user, onProfileUpdate, onLogout }) {
           </p>
         </form>
 
+        <ProPlanSection subscription={subscription} error={subscriptionError} />
+
         <section className="account-section" aria-labelledby="settings-appearance">
           <h2 id="settings-appearance" className="account-section-title">Appearance</h2>
           <div className="settings-segmented" role="radiogroup" aria-label="Appearance">
@@ -428,6 +510,9 @@ function Account({ user, onProfileUpdate, onLogout }) {
             <div className="account-modal">
               <h2 id="delete-account-title" className="account-section-title">Delete account?</h2>
               <p>Your account and data will be permanently removed. You will need to create a new account to use the app again.</p>
+              {subscription?.isPro && !subscription?.complimentary && (
+                <p>Deleting your account doesn't cancel your Draft2Done Pro subscription. Cancel it first in the iPhone app or your Apple ID settings.</p>
+              )}
               <div className="account-password-actions">
                 <button type="button" className="account-button-secondary" onClick={() => setShowDeleteConfirm(false)}>
                   Cancel

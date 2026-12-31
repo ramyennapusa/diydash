@@ -392,3 +392,17 @@
 .settings-links a { color: var(--diy-primary, #b18458); font-weight: 600; text-decoration: none; }
 .settings-links a:hover { text-decoration: underline; }
 .settings-logout { align-self: flex-start; }
+
+/* Settings: Draft2Done Pro plan */
+.settings-plan-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; font-weight: 600; color: var(--d2d-ink, #1d1a17); }
+.settings-plan-badge {
+  padding: 3px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700;
+  background: var(--d2d-surface-muted, #f3eee6); color: var(--d2d-ink-muted, #5a5148);
+}
+.settings-plan-badge--pro { background: var(--diy-primary, #b18458); color: #fff; }
+.settings-usage { list-style: none; margin: 0 0 0.75rem; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.settings-usage li { display: flex; justify-content: space-between; gap: 12px; font-size: 0.95rem; color: var(--d2d-ink, #1d1a17); }
+.settings-usage li span:last-child { color: var(--d2d-ink-muted, #5a5148); }
+.settings-usage li span.settings-usage--full { color: #c0392b; font-weight: 600; }
+.settings-plan-link { display: inline-block; margin-top: 0.25rem; color: var(--diy-primary, #b18458); font-weight: 600; text-decoration: none; }
+.settings-plan-link:hover { text-decoration: underline; }
