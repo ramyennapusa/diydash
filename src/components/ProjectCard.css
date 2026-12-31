@@ -319,3 +319,45 @@ h3.project-title {
     color: #000000 !important;
   }
 }
+/* Pin to top: shown on hover, always shown once pinned */
+.project-pin-button {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #e8e2d8;
+  background: rgba(253, 251, 247, 0.95);
+  color: #7b6145;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.project-card:hover .project-pin-button,
+.project-pin-button:focus-visible,
+.project-pin-button.is-pinned {
+  opacity: 1;
+}
+
+.project-pin-button:hover {
+  background: rgba(255, 247, 237, 0.98);
+  border-color: #b18458;
+}
+
+.project-pin-button.is-pinned {
+  background: #b18458;
+  border-color: #b18458;
+  color: #fff;
+}
+
+@media (hover: none) {
+  .project-pin-button {
+    opacity: 1;
+  }
+}

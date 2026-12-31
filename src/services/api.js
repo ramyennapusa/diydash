@@ -178,6 +178,15 @@ class Draft2DoneAPI {
     return res?.profile || null
   }
 
+  // Pin / unpin a project at the top of the signed-in user's own list (personal, not shared).
+  async setProjectPin(projectId, pinned) {
+    const res = await this.request('/auth/account', {
+      method: 'PUT',
+      body: JSON.stringify({ pinProjectId: projectId, pinned: !!pinned })
+    })
+    return res?.pinnedProjectIds || []
+  }
+
   // Update project status
   async updateProjectStatus(id, status) {
     return this.updateProject(id, { status });

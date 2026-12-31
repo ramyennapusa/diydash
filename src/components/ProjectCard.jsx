@@ -6,7 +6,7 @@ import './ProjectCard.css'
 
 const DEFAULT_PROJECT_IMAGE = '/draft2done-login-bg.png'
 
-function ProjectCard({ project, onUpdate }) {
+function ProjectCard({ project, onUpdate, onTogglePin }) {
   const navigate = useNavigate()
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleValue, setTitleValue] = useState(project.title || '')
@@ -22,6 +22,11 @@ function ProjectCard({ project, onUpdate }) {
     e.stopPropagation()
     if (editingTitle) return
     navigate(`/project/${project.id}`, { state: { openShare: true } })
+  }
+
+  const handlePinClick = (e) => {
+    e.stopPropagation()
+    if (onTogglePin) onTogglePin(project)
   }
 
   const handleTitleEdit = (e) => {
@@ -135,6 +140,26 @@ function ProjectCard({ project, onUpdate }) {
           />
         ) : (
           <img src={DEFAULT_PROJECT_IMAGE} alt={project.title} />
+        )}
+        {onTogglePin && (
+          <button
+            type="button"
+            className={`project-pin-button${project.pinned ? ' is-pinned' : ''}`}
+            title={project.pinned ? 'Unpin project' : 'Pin to top'}
+            aria-label={project.pinned ? 'Unpin project' : 'Pin project to top'}
+            aria-pressed={!!project.pinned}
+            onClick={handlePinClick}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path
+                d="M16 3l5 5-2.5 1-3.5 3.5.5 4.5-1.5 1.5-4-4L5 19.5 4.5 19 9 14.5l-4-4L6.5 9l4.5.5L14.5 6 15.5 3.5z"
+                fill={project.pinned ? 'currentColor' : 'none'}
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
         )}
         <div className="project-card-status-row">
           <div 

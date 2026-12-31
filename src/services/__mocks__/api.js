@@ -56,6 +56,7 @@ export default {
   deleteAccount: jest.fn().mockResolvedValue({}),
   getProfile: jest.fn().mockResolvedValue(null),
   updateProfile: jest.fn().mockResolvedValue(null),
+  setProjectPin: jest.fn().mockResolvedValue([]),
   updateProjectStatus: jest.fn().mockResolvedValue({}),
   addTask: jest.fn().mockResolvedValue({}),
   generateTasks: jest.fn().mockResolvedValue({ tasks: [] }),

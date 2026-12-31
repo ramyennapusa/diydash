@@ -60,8 +60,26 @@ function ProjectsList() {
       }
     })
 
-    return sorted
+    // Pinned projects first; each group keeps the chosen sort.
+    return [...sorted.filter(p => p.pinned), ...sorted.filter(p => !p.pinned)]
   }, [projects, selectedStatuses, sortBy, searchQuery])
+
+  const setPinnedLocally = (projectId, pinned) => {
+    setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, pinned } : p)))
+  }
+
+  // Optimistic pin toggle; reverts if the server call fails.
+  const handleTogglePin = async (project) => {
+    const pinned = !project.pinned
+    setPinnedLocally(project.id, pinned)
+    try {
+      await apiClient.setProjectPin(project.id, pinned)
+    } catch (err) {
+      console.error('Failed to update pin:', err)
+      setPinnedLocally(project.id, !pinned)
+      setError(pinned ? "Couldn't pin the project. Please try again." : "Couldn't unpin the project. Please try again.")
+    }
+  }
 
   // Handle status checkbox toggle
   const handleStatusToggle = (status) => {
@@ -571,7 +589,7 @@ function ProjectsList() {
                 className="project-item"
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
-                <ProjectCard project={project} onUpdate={fetchProjects} />
+                <ProjectCard project={project} onUpdate={fetchProjects} onTogglePin={handleTogglePin} />
               </div>
             ))}
           </div>
