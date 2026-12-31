@@ -2,6 +2,8 @@
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
+import { documentContentType } from './documentTypes';
+
 const STORAGE_KEY = 'draft2done_user';
 
 async function getIdToken() {
@@ -139,6 +141,40 @@ class Draft2DoneAPI {
       method: 'PUT',
       body: JSON.stringify(projectData),
     });
+  }
+
+  // Documents: private files. Upload goes straight to storage with a short-lived link.
+  async uploadDocument(projectId, file) {
+    const contentType = documentContentType(file.name) || file.type;
+    const ticket = await this.request(`/projects/${projectId}/documents`, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'upload-url', name: file.name, contentType, size: file.size }),
+    });
+    const put = await fetch(ticket.uploadUrl, {
+      method: 'PUT',
+      headers: ticket.headers || { 'Content-Type': contentType },
+      body: file,
+    });
+    if (!put.ok) throw new Error('Upload failed. Please try again.');
+    const res = await this.request(`/projects/${projectId}/documents`, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'confirm', documentId: ticket.documentId, name: file.name, contentType }),
+    });
+    return res.document;
+  }
+
+  async getDocumentUrl(projectId, documentId, { download = false } = {}) {
+    const res = await this.request(
+      `/projects/${projectId}/documents/${encodeURIComponent(documentId)}${download ? '?download=1' : ''}`
+    );
+    return res.url;
+  }
+
+  async deleteDocument(projectId, documentId) {
+    const res = await this.request(`/projects/${projectId}/documents/${encodeURIComponent(documentId)}`, {
+      method: 'DELETE',
+    });
+    return res.documents || [];
   }
 
   // Delete project

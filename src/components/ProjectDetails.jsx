@@ -8,6 +8,11 @@ import ProjectTasks from './ProjectTasks'
 import { PersonLabel } from './Avatar'
 import ProjectMaterials from './ProjectMaterials'
 import ProjectReferences from './ProjectReferences'
+import ProjectNotes from './ProjectNotes'
+import ProjectDocuments from './ProjectDocuments'
+import ProjectBudget from './ProjectBudget'
+import { PROJECT_TABS, visibleTabIds } from './projectTabs'
+import '../styles/ProjectSections.css'
 import '../styles/ProjectDetails.css'
 import '../styles/DemoHints.css'
 
@@ -41,6 +46,10 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
   const [shareRemoveLoading, setShareRemoveLoading] = useState(false)
   const [shareError, setShareError] = useState(null)
   const [recentCollaborators, setRecentCollaborators] = useState([])
+  const [showTabsModal, setShowTabsModal] = useState(false)
+  const [tabChoice, setTabChoice] = useState([])
+  const [savingTabs, setSavingTabs] = useState(false)
+  const [tabsError, setTabsError] = useState(null)
   const menuRef = useRef(null)
 
   const fetchProject = async (showLoading = true) => {
@@ -109,6 +118,43 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
       setDescriptionValue(project.description || '')
     }
   }, [project])
+
+  const shownTabIds = visibleTabIds(project)
+  const shownTabsKey = shownTabIds.join(',')
+  const hasProject = !!project
+  useEffect(() => {
+    const ids = shownTabsKey.split(',')
+    if (hasProject && !ids.includes(activeTab)) setActiveTab(ids[0])
+  }, [shownTabsKey, activeTab, hasProject])
+
+  const handleOpenTabsModal = () => {
+    setShowMenu(false)
+    setTabChoice(visibleTabIds(project))
+    setTabsError(null)
+    setShowTabsModal(true)
+  }
+
+  const toggleTabChoice = (tabId) => {
+    setTabChoice(prev => {
+      if (prev.includes(tabId)) return prev.length > 1 ? prev.filter(t => t !== tabId) : prev
+      return PROJECT_TABS.map(t => t.id).filter(t => prev.includes(t) || t === tabId)
+    })
+  }
+
+  const handleSaveTabs = async () => {
+    setSavingTabs(true)
+    setTabsError(null)
+    try {
+      const updated = await apiClient.updateProject(id, { visibleTabs: tabChoice })
+      setProject(prev => ({ ...prev, visibleTabs: updated?.visibleTabs || tabChoice }))
+      setShowTabsModal(false)
+      fetchProject(false)
+    } catch (err) {
+      setTabsError(err.message || 'Could not save tabs')
+    } finally {
+      setSavingTabs(false)
+    }
+  }
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -625,6 +671,14 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
                   Share project
                 </button>
               )}
+              {canManageCollaborators && (
+                <button
+                  className="project-menu-item"
+                  onClick={handleOpenTabsModal}
+                >
+                  Choose tabs
+                </button>
+              )}
               <button
                 className="project-menu-item delete-item"
                 onClick={handleDeleteProject}
@@ -820,6 +874,40 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
         </div>
       </div>
 
+      {showTabsModal && (
+        <div className="section-modal-overlay" onClick={() => setShowTabsModal(false)}>
+          <div className="section-modal" style={{ width: 'min(420px, 100%)' }} onClick={e => e.stopPropagation()} role="dialog" aria-label="Choose tabs">
+            <div className="section-modal-header">
+              <h3>Choose tabs</h3>
+              <button type="button" className="section-modal-close" onClick={() => setShowTabsModal(false)} aria-label="Close">×</button>
+            </div>
+            <p className="tabs-choice-hint">Pick the tabs this project shows. This applies to everyone on the project.</p>
+            {tabsError && <div className="section-error" role="alert">{tabsError}</div>}
+            <ul className="tabs-choice-list">
+              {PROJECT_TABS.map(t => {
+                const checked = tabChoice.includes(t.id)
+                const isLast = checked && tabChoice.length === 1
+                return (
+                  <li key={t.id}>
+                    <label title={isLast ? 'Keep at least one tab' : undefined}>
+                      <input type="checkbox" checked={checked} disabled={isLast} onChange={() => toggleTabChoice(t.id)} />
+                      {t.label}
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="section-modal-actions">
+              <span className="section-spacer" />
+              <button type="button" className="section-secondary-button" onClick={() => setShowTabsModal(false)}>Cancel</button>
+              <button type="button" className="section-primary-button" onClick={handleSaveTabs} disabled={savingTabs}>
+                {savingTabs ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showCollaboratorsModal && (
         <div className="collaborators-modal-overlay" onClick={() => setShowCollaboratorsModal(false)}>
           <div className="collaborators-modal" onClick={e => e.stopPropagation()}>
@@ -964,30 +1052,15 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
       <div className="project-content">
         <div className="tabs-hint-wrapper">
           <nav className="project-tabs">
-            <button
-              className={`tab-button ${activeTab === 'tasks' ? 'active' : ''}`}
-              onClick={() => setActiveTab('tasks')}
-            >
-              ✅ Tasks
-            </button>
-            <button
-              className={`tab-button ${activeTab === 'pictures' ? 'active' : ''}`}
-              onClick={() => setActiveTab('pictures')}
-            >
-              📸 Pictures
-            </button>
-            <button
-              className={`tab-button ${activeTab === 'references' ? 'active' : ''}`}
-              onClick={() => setActiveTab('references')}
-            >
-              🔗 References
-            </button>
-            <button
-              className={`tab-button ${activeTab === 'supplies' ? 'active' : ''}`}
-              onClick={() => setActiveTab('supplies')}
-            >
-              🛠️ Supplies
-            </button>
+            {PROJECT_TABS.filter(t => shownTabIds.includes(t.id)).map(t => (
+              <button
+                key={t.id}
+                className={`tab-button ${activeTab === t.id ? 'active' : ''}`}
+                onClick={() => setActiveTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
           </nav>
           {isDemo && (
             <div className={`demo-tab-description demo-tab-description--${activeTab}`}>
@@ -1056,6 +1129,37 @@ const ProjectDetails = ({ isDemo = false, demoData = null }) => {
               projectId={project.id}
               onUpdate={fetchProject}
               isDemo={isDemo}
+            />
+          )}
+          {activeTab === 'notes' && (
+            <ProjectNotes
+              notes={project.notes || []}
+              projectId={project.id}
+              onUpdate={fetchProject}
+              isDemo={isDemo}
+              canEdit={!!canManageCollaborators}
+              currentUserEmail={currentUserEmail}
+              members={project.members || {}}
+            />
+          )}
+          {activeTab === 'documents' && (
+            <ProjectDocuments
+              documents={project.documents || []}
+              projectId={project.id}
+              onUpdate={fetchProject}
+              isDemo={isDemo}
+              canEdit={!!canManageCollaborators}
+              currentUserEmail={currentUserEmail}
+              members={project.members || {}}
+            />
+          )}
+          {activeTab === 'budget' && (
+            <ProjectBudget
+              budget={project.budget || null}
+              projectId={project.id}
+              onUpdate={fetchProject}
+              isDemo={isDemo}
+              canEdit={!!canManageCollaborators}
             />
           )}
         </div>
