@@ -21,7 +21,8 @@ function Navigation({ user, onLogout }) {
   return (
     <nav className="navigation">
       <div className="nav-brand">
-        <Link to="/" className="nav-brand-link">
+        <Link to="/" className="nav-brand-link" aria-label="Draft2Done home">
+          <img src="/icon-192.png" alt="" className="nav-brand-icon" width="30" height="30" />
           <h1>Draft2Done</h1>
         </Link>
       </div>

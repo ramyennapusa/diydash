@@ -29,6 +29,15 @@
   gap: 8px;
 }
 
+.nav-brand-icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px; /* app-icon tile */
+  box-shadow: 0 0 0 1px var(--dk-line, rgba(34, 32, 28, 0.08));
+  flex-shrink: 0;
+}
+
 .nav-brand h1 {
   margin: 0;
   font-size: 1.3rem;
@@ -93,5 +102,6 @@
 @media (max-width: 768px) {
   .navigation { padding: 0 16px; height: 56px; }
   .nav-brand h1 { font-size: 1.15rem; }
+  .nav-brand-icon { width: 28px; height: 28px; border-radius: 7px; }
   .breadcrumb { display: none; }
 }
