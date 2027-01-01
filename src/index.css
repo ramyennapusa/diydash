@@ -69,7 +69,12 @@ a:hover {
   text-decoration: underline;
 }
 
+/* Ring for keyboard users only: a mouse click or tap shows nothing. */
 a:focus {
+  outline: none;
+}
+
+a:focus-visible {
   outline: 2px solid #b18458;
   outline-offset: 2px;
 }

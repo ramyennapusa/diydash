@@ -27,6 +27,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent; /* no grey flash when tapped on phones */
+}
+
+.nav-brand-link:hover {
+  text-decoration: none;
 }
 
 .nav-brand-icon {
