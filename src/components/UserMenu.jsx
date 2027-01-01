@@ -2,13 +2,26 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './UserMenu.css'
 import Avatar from './Avatar'
+import { currentUserIsAdmin } from '../services/admin'
 
 function UserMenu({ user, onLogout }) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const navigate = useNavigate()
 
+  const [isAdmin, setIsAdmin] = useState(false)
+
   const displayName = user?.name?.trim() || ''
+
+  useEffect(() => {
+    let cancelled = false
+    currentUserIsAdmin().then((admin) => {
+      if (!cancelled) setIsAdmin(admin)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [user?.email])
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -25,6 +38,11 @@ function UserMenu({ user, onLogout }) {
   const handleAccountClick = () => {
     setOpen(false)
     navigate('/account')
+  }
+
+  const handleAdminClick = () => {
+    setOpen(false)
+    navigate('/admin')
   }
 
   const handleSupportClick = () => {
@@ -74,6 +92,11 @@ function UserMenu({ user, onLogout }) {
           <button type="button" className="user-menu-item" role="menuitem" onClick={handleSupportClick}>
             Support
           </button>
+          {isAdmin && (
+            <button type="button" className="user-menu-item" role="menuitem" onClick={handleAdminClick}>
+              Admin dashboard
+            </button>
+          )}
           <div className="user-menu-divider" />
           <button type="button" className="user-menu-item user-menu-item--logout" role="menuitem" onClick={handleLogout}>
             Log out

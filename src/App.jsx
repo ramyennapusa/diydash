@@ -10,6 +10,7 @@ import Dashboard from './components/Dashboard'
 import ProjectsList from './components/ProjectsList'
 import ProjectDetails from './components/ProjectDetails'
 import Account from './components/Account'
+import AdminDashboard from './components/AdminDashboard'
 import { BIRTHDAY_PROJECT, PATIO_PROJECT } from './data/demoProject'
 import DemoLanding from './components/DemoLanding'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -198,6 +199,10 @@ function App() {
                     <Navigate to="/" replace />
                   )
                 }
+              />
+              <Route
+                path="/admin"
+                element={isLoggedIn ? <AdminDashboard /> : <Navigate to="/" replace />}
               />
               <Route path="/demo" element={<DemoLanding />} />
               <Route path="/demo/birthday" element={<ProjectDetails isDemo demoData={BIRTHDAY_PROJECT} />} />

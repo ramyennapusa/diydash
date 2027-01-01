@@ -205,6 +205,11 @@ class Draft2DoneAPI {
     return res?.subscription || null
   }
 
+  // Admin dashboard data (Cognito group "admin" only). refreshCosts asks AWS for costs again ($0.02).
+  async getAdminStats({ refreshCosts = false } = {}) {
+    return this.request(`/admin/stats${refreshCosts ? '?refreshCosts=1' : ''}`)
+  }
+
   // Current user's profile (name, country, profile photo). Shared with the iPhone app.
   async getProfile() {
     const res = await this.request('/auth/account')
