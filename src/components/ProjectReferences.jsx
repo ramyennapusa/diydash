@@ -1,150 +1,205 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import '../styles/ProjectReferences.css'
 import apiClient from '../services/api'
-import { PlusIcon, TrashIcon, LinkIcon, FilterIcon, ChevronDownIcon, PencilIcon } from './Icons'
+import { PlusIcon, TrashIcon, LinkIcon, PencilIcon, MoreIcon, CheckIcon, CopyIcon } from './Icons'
+import { BRAND_ICONS } from './brandIcons'
+import {
+  detectSource, normalizeURL, sourceCaption, fallbackTitle, faviconURL, SOURCE_NAMES,
+} from './linkSources'
+
+// The source's icon on a rounded tile: a white brand mark on the brand colour, or the
+// website's own small icon (favicon) on a neutral tile.
+export const LinkSourceIcon = ({ source, url, size = 36 }) => {
+  const [faviconFailed, setFaviconFailed] = useState(false)
+  const brand = BRAND_ICONS[source]
+  const favicon = source === 'website' && url ? faviconURL(url) : null
+  useEffect(() => { setFaviconFailed(false) }, [favicon])
+
+  return (
+    <span
+      className={`link-source-icon link-source-icon--${source}`}
+      style={{ width: size, height: size, ...(brand && source !== 'instagram' ? { background: brand.hex } : {}) }}
+      role="img"
+      aria-label={SOURCE_NAMES[source] || 'Website'}
+    >
+      {brand ? (
+        <svg viewBox="0 0 24 24" width={size * 0.56} height={size * 0.56} aria-hidden="true">
+          <path d={brand.path} fill="#fff" />
+        </svg>
+      ) : favicon && !faviconFailed ? (
+        <img src={favicon} alt="" width={size * 0.55} height={size * 0.55} onError={() => setFaviconFailed(true)} />
+      ) : (
+        <LinkIcon size={size * 0.5} strokeWidth={1.8} />
+      )}
+    </span>
+  )
+}
+
+const emptyForm = { title: '', url: '', description: '' }
 
 const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = false }) => {
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
-  const [filterType, setFilterType] = useState('all')
-  const [formData, setFormData] = useState({
-    title: '',
-    url: '',
-    description: '',
-    sourceType: 'website'
-  })
+  const [formData, setFormData] = useState(emptyForm)
+  const [titleIsAuto, setTitleIsAuto] = useState(false)
+  const [fetchingTitle, setFetchingTitle] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [isSelectionMode, setIsSelectionMode] = useState(false)
   const [selectedRefIds, setSelectedRefIds] = useState(new Set())
   const [deletingSelected, setDeletingSelected] = useState(false)
+  const [openMenuId, setOpenMenuId] = useState(null)
+  const [copiedId, setCopiedId] = useState(null)
+  const titleRequest = useRef(0)
+  const lastFetchedURL = useRef('')
 
-  const sourceTypes = [
-    { value: 'website', label: 'Website', icon: '🌐' },
-    { value: 'instagram', label: 'Instagram', icon: '📷' },
-    { value: 'pinterest', label: 'Pinterest', icon: '📌' },
-    { value: 'youtube', label: 'YouTube', icon: '▶️' },
-    { value: 'tiktok', label: 'TikTok', icon: '🎵' },
-    { value: 'facebook', label: 'Facebook', icon: '👥' },
-    { value: 'twitter', label: 'Twitter/X', icon: '🐦' },
-    { value: 'reddit', label: 'Reddit', icon: '💬' },
-    { value: 'other', label: 'Other', icon: '🔗' }
-  ]
+  const formSource = detectSource(formData.url)
+  const formURL = normalizeURL(formData.url)
+
+  // Close the ⋯ menu on an outside click or Escape.
+  useEffect(() => {
+    if (!openMenuId) return undefined
+    const close = (e) => {
+      if (e.type === 'keydown' && e.key !== 'Escape') return
+      if (e.type === 'mousedown' && e.target.closest?.('.link-card-menu-wrap')) return
+      setOpenMenuId(null)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [openMenuId])
+
+  // Fill in the page title shortly after a link is typed or pasted, unless the person wrote their own.
+  useEffect(() => {
+    if (!showAddForm || isDemo) return undefined
+    if (!formURL || formURL === lastFetchedURL.current) return undefined
+    if (formData.title.trim() && !titleIsAuto) return undefined
+    const timer = setTimeout(async () => {
+      const request = ++titleRequest.current
+      lastFetchedURL.current = formURL
+      setFetchingTitle(true)
+      try {
+        const title = await apiClient.getLinkPreview(formURL)
+        if (request !== titleRequest.current) return
+        if (title) {
+          setFormData((prev) => (prev.title.trim() && !titleIsAuto ? prev : { ...prev, title }))
+          setTitleIsAuto(true)
+        }
+      } catch {
+        // No title is fine: the placeholder shows what will be used.
+      } finally {
+        if (request === titleRequest.current) setFetchingTitle(false)
+      }
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [formURL, showAddForm, isDemo, titleIsAuto, formData.title])
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }))
+    setFormData((prev) => ({ ...prev, [name]: value }))
+    if (name === 'title') setTitleIsAuto(false)
     setError(null)
   }
 
-  const validateUrl = (url) => {
-    if (!url.trim()) return false
-    try {
-      // Add protocol if missing
-      let testUrl = url
-      if (!url.match(/^https?:\/\//i)) {
-        testUrl = 'https://' + url
-      }
-      new URL(testUrl)
-      return true
-    } catch {
-      return false
-    }
+  const openAddForm = () => {
+    setFormData(emptyForm)
+    setEditingId(null)
+    setTitleIsAuto(false)
+    lastFetchedURL.current = ''
+    setError(null)
+    setShowAddForm(true)
+  }
+
+  const handleCancel = () => {
+    titleRequest.current += 1
+    setFormData(emptyForm)
+    setShowAddForm(false)
+    setEditingId(null)
+    setFetchingTitle(false)
+    setTitleIsAuto(false)
+    setError(null)
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
 
-    if (!formData.title.trim()) {
-      setError('Title is required')
-      return
-    }
-
-    if (!validateUrl(formData.url)) {
-      setError('Please enter a valid URL')
+    if (!formURL) {
+      setError('Please enter a valid link')
       return
     }
 
     setIsSubmitting(true)
-
     try {
       const newReference = {
         id: editingId || `ref-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        title: formData.title.trim(),
-        url: formData.url.trim().match(/^https?:\/\//i) 
-          ? formData.url.trim() 
-          : `https://${formData.url.trim()}`,
+        title: formData.title.trim() || fallbackTitle(formSource, formURL),
+        url: formURL,
         description: formData.description.trim(),
-        sourceType: formData.sourceType,
-        addedDate: editingId 
-          ? references.find(r => r.id === editingId)?.addedDate || new Date().toISOString()
-          : new Date().toISOString()
+        sourceType: formSource,
+        addedDate: editingId
+          ? references.find((r) => r.id === editingId)?.addedDate || new Date().toISOString()
+          : new Date().toISOString(),
       }
 
       const updatedReferences = editingId
-        ? references.map(ref => ref.id === editingId ? newReference : ref)
+        ? references.map((ref) => (ref.id === editingId ? newReference : ref))
         : [...references, newReference]
 
-      // Update project via API
       await apiClient.updateProject(projectId, { references: updatedReferences })
-
-      // Reset form
-      setFormData({
-        title: '',
-        url: '',
-        description: '',
-        sourceType: 'website'
-      })
-      setShowAddForm(false)
-      setEditingId(null)
-
-      // Notify parent to refresh
-      if (onUpdate) {
-        onUpdate()
-      }
+      handleCancel()
+      if (onUpdate) onUpdate()
     } catch (err) {
-      console.error('Failed to save reference:', err)
-      setError(err.message || 'Failed to save reference. Please try again.')
+      console.error('Failed to save link:', err)
+      setError(err.message || 'Failed to save link. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
   }
 
   const handleEdit = (reference) => {
+    setOpenMenuId(null)
     setFormData({
-      title: reference.title,
-      url: reference.url,
+      title: reference.title || '',
+      url: reference.url || '',
       description: reference.description || '',
-      sourceType: reference.sourceType || 'website'
     })
+    lastFetchedURL.current = normalizeURL(reference.url)
+    setTitleIsAuto(false)
     setEditingId(reference.id)
-    setShowAddForm(true)
     setError(null)
+    setShowAddForm(true)
   }
 
   const handleDelete = async (referenceId) => {
-    if (!window.confirm('Are you sure you want to delete this reference?')) {
-      return
-    }
-
+    setOpenMenuId(null)
+    if (!window.confirm('Delete this link?')) return
     try {
-      const updatedReferences = references.filter(ref => ref.id !== referenceId)
+      const updatedReferences = references.filter((ref) => ref.id !== referenceId)
       await apiClient.updateProject(projectId, { references: updatedReferences })
-
-      if (onUpdate) {
-        onUpdate()
-      }
+      if (onUpdate) onUpdate()
     } catch (err) {
-      console.error('Failed to delete reference:', err)
-      alert('Failed to delete reference. Please try again.')
+      console.error('Failed to delete link:', err)
+      alert('Failed to delete link. Please try again.')
     }
   }
 
+  const handleCopy = async (reference) => {
+    try {
+      await navigator.clipboard.writeText(reference.url)
+      setCopiedId(reference.id)
+      setTimeout(() => setCopiedId((id) => (id === reference.id ? null : id)), 1500)
+    } catch {
+      window.prompt('Copy this link:', reference.url)
+    }
+    setOpenMenuId(null)
+  }
+
   const handleEnterSelectionMode = () => {
+    setOpenMenuId(null)
     setIsSelectionMode(true)
     setSelectedRefIds(new Set())
   }
@@ -155,7 +210,7 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
   }
 
   const handleToggleSelectRef = (refId) => {
-    setSelectedRefIds(prev => {
+    setSelectedRefIds((prev) => {
       const next = new Set(prev)
       if (next.has(refId)) next.delete(refId)
       else next.add(refId)
@@ -164,75 +219,96 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
   }
 
   const handleSelectAllRefs = () => {
-    if (selectedRefIds.size === filteredReferences.length) {
-      setSelectedRefIds(new Set())
-    } else {
-      setSelectedRefIds(new Set(filteredReferences.map(r => r.id)))
-    }
+    if (selectedRefIds.size === references.length) setSelectedRefIds(new Set())
+    else setSelectedRefIds(new Set(references.map((r) => r.id)))
   }
 
   const handleDeleteSelected = async () => {
     if (selectedRefIds.size === 0) return
     const count = selectedRefIds.size
-    if (!window.confirm(`Delete ${count} selected reference${count !== 1 ? 's' : ''}? This cannot be undone.`)) return
+    if (!window.confirm(`Delete ${count} selected link${count !== 1 ? 's' : ''}? This cannot be undone.`)) return
     setDeletingSelected(true)
     try {
-      const updatedReferences = references.filter(r => !selectedRefIds.has(r.id))
+      const updatedReferences = references.filter((r) => !selectedRefIds.has(r.id))
       await apiClient.updateProject(projectId, { references: updatedReferences })
       handleExitSelectionMode()
       if (onUpdate) onUpdate()
     } catch (err) {
-      console.error('Failed to delete references:', err)
-      alert(err.message || 'Failed to delete references. Please try again.')
+      console.error('Failed to delete links:', err)
+      alert(err.message || 'Failed to delete links. Please try again.')
     } finally {
       setDeletingSelected(false)
     }
   }
 
-  const handleCancel = () => {
-    setFormData({
-      title: '',
-      url: '',
-      description: '',
-      sourceType: 'website'
-    })
-    setShowAddForm(false)
-    setEditingId(null)
-    setError(null)
-  }
+  const formModal = showAddForm && !isDemo && (
+    <div className="form-modal-overlay" onClick={handleCancel}>
+      <div className="form-modal link-form-modal" role="dialog" aria-modal="true" aria-labelledby="link-form-title" onClick={(e) => e.stopPropagation()}>
+        <div className="form-header">
+          <h3 id="link-form-title">{editingId ? 'Edit link' : 'Add link'}</h3>
+          <button type="button" className="close-button" onClick={handleCancel} aria-label="Close">✕</button>
+        </div>
 
-  const getSourceIcon = (sourceType) => {
-    const source = sourceTypes.find(s => s.value === sourceType)
-    return source ? source.icon : '🔗'
-  }
+        <form onSubmit={handleSubmit} className="reference-form">
+          {error && <div className="form-error">{error}</div>}
 
-  const getSourceLabel = (sourceType) => {
-    const source = sourceTypes.find(s => s.value === sourceType)
-    return source ? source.label : 'Link'
-  }
+          <div className="form-group">
+            <label htmlFor="link-url">Link</label>
+            <div className="link-url-field">
+              <LinkSourceIcon source={formSource} url={formURL} size={30} />
+              <input
+                type="text"
+                id="link-url"
+                name="url"
+                value={formData.url}
+                onChange={handleInputChange}
+                placeholder="Paste a link"
+                autoFocus
+                autoComplete="off"
+                inputMode="url"
+              />
+            </div>
+            {formURL && <p className="link-field-hint">{sourceCaption(formSource, formURL)}</p>}
+          </div>
 
-  const getSourceColor = (sourceType) => {
-    const colors = {
-      instagram: '#E4405F',
-      pinterest: '#BD081C',
-      youtube: '#FF0000',
-      tiktok: '#000000',
-      facebook: '#1877F2',
-      twitter: '#1DA1F2',
-      reddit: '#FF4500',
-      website: '#3b82f6',
-      other: '#6b7280'
-    }
-    return colors[sourceType] || colors.other
-  }
+          <div className="form-group">
+            <label htmlFor="link-title">
+              Title
+              {fetchingTitle && <span className="link-title-status" role="status"> · Finding the title…</span>}
+            </label>
+            <input
+              type="text"
+              id="link-title"
+              name="title"
+              value={formData.title}
+              onChange={handleInputChange}
+              placeholder={formURL ? fallbackTitle(formSource, formURL) : 'Filled in from the link'}
+              maxLength={200}
+            />
+          </div>
 
-  // Filter references by type
-  const filteredReferences = filterType === 'all'
-    ? references
-    : references.filter(ref => ref.sourceType === filterType)
+          <div className="form-group">
+            <label htmlFor="link-note">Note (optional)</label>
+            <textarea
+              id="link-note"
+              name="description"
+              value={formData.description}
+              onChange={handleInputChange}
+              placeholder="Why you saved it"
+              rows="2"
+            />
+          </div>
 
-  // Get all source types for filter (from sourceTypes array, not just existing references)
-  const availableTypes = ['all', ...sourceTypes.map(type => type.value)]
+          <div className="form-actions">
+            <button type="button" onClick={handleCancel} className="cancel-button">Cancel</button>
+            <button type="submit" className="submit-button" disabled={isSubmitting || !formURL}>
+              {isSubmitting ? 'Saving…' : (editingId ? 'Save' : 'Add')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
 
   if (!references || references.length === 0) {
     return (
@@ -242,90 +318,12 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
           <h3>No links yet</h3>
           <p>Save tutorials, videos and inspiration from social media and websites.</p>
           {!isDemo && (
-            <button type="button" className="tab-primary-button" onClick={() => setShowAddForm(true)}>
+            <button type="button" className="tab-primary-button" onClick={openAddForm}>
               <PlusIcon size={16} strokeWidth={2.2} /> Add a link
             </button>
           )}
         </div>
-
-        {/* Add Form Modal */}
-        {showAddForm && (
-          <div className="form-modal-overlay" onClick={handleCancel}>
-            <div className="form-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="form-header">
-                <h3>{editingId ? 'Edit link' : 'Add link'}</h3>
-                <button className="close-button" onClick={handleCancel}>✕</button>
-              </div>
-              
-              <form onSubmit={handleSubmit} className="reference-form">
-                {error && <div className="form-error">{error}</div>}
-                
-                <div className="form-group">
-                  <label htmlFor="title">Title *</label>
-                  <input
-                    type="text"
-                    id="title"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleInputChange}
-                    placeholder="e.g., Coffee Table Inspiration"
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="url">URL *</label>
-                  <input
-                    type="text"
-                    id="url"
-                    name="url"
-                    value={formData.url}
-                    onChange={handleInputChange}
-                    placeholder="https://example.com or example.com"
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="sourceType">Source Type</label>
-                  <select
-                    id="sourceType"
-                    name="sourceType"
-                    value={formData.sourceType}
-                    onChange={handleInputChange}
-                  >
-                    {sourceTypes.map(type => (
-                      <option key={type.value} value={type.value}>
-                        {type.icon} {type.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="description">Description (Optional)</label>
-                  <textarea
-                    id="description"
-                    name="description"
-                    value={formData.description}
-                    onChange={handleInputChange}
-                    placeholder="Add notes about this reference..."
-                    rows="3"
-                  />
-                </div>
-
-                <div className="form-actions">
-                  <button type="button" onClick={handleCancel} className="cancel-button">
-                    Cancel
-                  </button>
-                  <button type="submit" className="submit-button" disabled={isSubmitting}>
-                    {isSubmitting ? 'Saving...' : (editingId ? 'Update' : 'Add')}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+        {formModal}
       </div>
     )
   }
@@ -337,7 +335,7 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
           <button type="button" className="tab-text-button" onClick={handleExitSelectionMode} disabled={deletingSelected}>Cancel</button>
           <span className="tab-action-title">{selectedRefIds.size} selected</span>
           <button type="button" className="tab-text-button" onClick={handleSelectAllRefs}>
-            {selectedRefIds.size === filteredReferences.length ? 'Deselect all' : 'Select all'}
+            {selectedRefIds.size === references.length ? 'Deselect all' : 'Select all'}
           </button>
         </div>
       ) : (
@@ -345,30 +343,12 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
           <span className="tab-action-count">
             {references.length} {references.length === 1 ? 'link' : 'links'}
           </span>
-          {references.length > 0 && (
-            <label className={`tab-select-chip${filterType !== 'all' ? ' is-active' : ''}`}>
-              <FilterIcon size={15} />
-              <select
-                id="type-select"
-                aria-label="Filter by source"
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value)}
-              >
-                {availableTypes.map(type => (
-                  <option key={type} value={type}>
-                    {type === 'all' ? 'All sources' : getSourceLabel(type)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon size={13} strokeWidth={2.2} />
-            </label>
-          )}
           <span className="section-spacer" />
-          {!isDemo && references.length > 0 && (
+          {!isDemo && (
             <button type="button" className="tab-text-button" onClick={handleEnterSelectionMode}>Select</button>
           )}
           {!isDemo && (
-            <button type="button" className="tab-add-button" onClick={() => setShowAddForm(true)} aria-label="Add link" title="Add link">
+            <button type="button" className="tab-add-button" onClick={openAddForm} aria-label="Add link" title="Add link">
               <PlusIcon size={18} strokeWidth={2.2} />
             </button>
           )}
@@ -389,172 +369,94 @@ const ProjectReferences = ({ references = [], projectId, onUpdate, isDemo = fals
         </div>
       )}
 
-      {/* References List */}
-      <div className="references-list">
-        {filteredReferences.length === 0 ? (
-          <div className="empty-filtered">
-            <p>No references match the current filter.</p>
-          </div>
-        ) : (
-          filteredReferences.map((reference) => {
-            const isSelected = selectedRefIds.has(reference.id)
-            return (
+      <div className="link-grid">
+        {references.map((reference) => {
+          const source = detectSource(reference.url, reference.sourceType)
+          const title = (reference.title || '').trim() || fallbackTitle(source, reference.url)
+          const isSelected = selectedRefIds.has(reference.id)
+          const body = (
+            <>
+              <LinkSourceIcon source={source} url={reference.url} />
+              <span className="link-card-title">{title}</span>
+              {reference.description && <span className="link-card-note">{reference.description}</span>}
+              <span className="link-card-caption">
+                {copiedId === reference.id ? 'Link copied' : sourceCaption(source, reference.url)}
+              </span>
+            </>
+          )
+
+          return (
             <div
               key={reference.id}
-              className={`reference-card${isSelected ? ' reference-card--selected' : ''}`}
-              onClick={isSelectionMode ? () => handleToggleSelectRef(reference.id) : undefined}
-              style={isSelectionMode ? { cursor: 'pointer' } : undefined}
+              className={`link-card${isSelected ? ' link-card--selected' : ''}${openMenuId === reference.id ? ' link-card--menu-open' : ''}`}
             >
-              <div className="reference-header">
-                <div className="reference-source">
-                  <span
-                    className="source-icon"
-                    style={{ color: getSourceColor(reference.sourceType || 'other') }}
-                  >
-                    {getSourceIcon(reference.sourceType || 'other')}
-                  </span>
-                  <span
-                    className="source-label"
-                    style={{ color: getSourceColor(reference.sourceType || 'other') }}
-                  >
-                    {getSourceLabel(reference.sourceType || 'other')}
-                  </span>
-                </div>
-                {!isDemo && !isSelectionMode && (
-                  <div className="reference-actions">
-                    <button
-                      className="edit-button"
-                      onClick={() => handleEdit(reference)}
-                      title="Edit"
-                      aria-label="Edit"
-                    >
-                      <PencilIcon size={16} />
-                    </button>
-                    <button
-                      className="delete-button"
-                      onClick={() => handleDelete(reference.id)}
-                      title="Delete"
-                      aria-label="Delete"
-                    >
-                      <TrashIcon size={16} />
-                    </button>
-                  </div>
-                )}
-                {isSelectionMode && (
-                  <div className={`item-select-checkbox${isSelected ? ' item-select-checkbox--checked' : ''}`}>
-                    {isSelected && <span className="item-select-check">✓</span>}
-                  </div>
-                )}
-              </div>
-              
-              <h4 className="reference-title">{reference.title}</h4>
-              
-              {reference.description && (
-                <p className="reference-description">{reference.description}</p>
+              {isSelectionMode ? (
+                <button
+                  type="button"
+                  className="link-card-main"
+                  onClick={() => handleToggleSelectRef(reference.id)}
+                  aria-pressed={isSelected}
+                >
+                  {body}
+                </button>
+              ) : (
+                <a className="link-card-main" href={reference.url} target="_blank" rel="noopener noreferrer">
+                  {body}
+                </a>
               )}
-              
-              <a 
-                href={reference.url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="reference-link"
-              >
-                {reference.url}
-                <span className="external-icon">↗</span>
-              </a>
-              
-              {reference.addedDate && (
-                <p className="reference-date">
-                  Added {new Date(reference.addedDate).toLocaleDateString()}
-                </p>
+
+              {isSelectionMode && (
+                <span className={`link-card-check${isSelected ? ' is-checked' : ''}`} aria-hidden="true">
+                  {isSelected && <CheckIcon size={13} strokeWidth={3} />}
+                </span>
+              )}
+
+              {!isDemo && !isSelectionMode && (
+                <div className="link-card-menu-wrap">
+                  <button
+                    type="button"
+                    className="link-card-more"
+                    onClick={() => setOpenMenuId(openMenuId === reference.id ? null : reference.id)}
+                    aria-label={`More options for ${title}`}
+                    aria-haspopup="menu"
+                    aria-expanded={openMenuId === reference.id}
+                  >
+                    <MoreIcon size={18} />
+                  </button>
+                  {openMenuId === reference.id && (
+                    <div className="link-card-menu" role="menu">
+                      <a
+                        className="link-card-menu-item"
+                        role="menuitem"
+                        href={reference.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setOpenMenuId(null)}
+                      >
+                        <LinkIcon size={15} /> Open link
+                      </a>
+                      <button type="button" className="link-card-menu-item" role="menuitem" onClick={() => handleCopy(reference)}>
+                        <CopyIcon size={15} /> Copy link
+                      </button>
+                      <button type="button" className="link-card-menu-item" role="menuitem" onClick={() => handleEdit(reference)}>
+                        <PencilIcon size={15} /> Edit
+                      </button>
+                      <div className="link-card-menu-divider" />
+                      <button type="button" className="link-card-menu-item is-danger" role="menuitem" onClick={() => handleDelete(reference.id)}>
+                        <TrashIcon size={15} /> Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
-            )
-          })
-        )}
+          )
+        })}
       </div>
 
-      {/* Add/Edit Form Modal */}
-      {showAddForm && !isDemo && (
-        <div className="form-modal-overlay" onClick={handleCancel}>
-          <div className="form-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="form-header">
-              <h3>{editingId ? 'Edit Reference' : 'Add Reference'}</h3>
-              <button className="close-button" onClick={handleCancel}>✕</button>
-            </div>
-            
-            <form onSubmit={handleSubmit} className="reference-form">
-              {error && <div className="form-error">{error}</div>}
-              
-              <div className="form-group">
-                <label htmlFor="title">Title *</label>
-                <input
-                  type="text"
-                  id="title"
-                  name="title"
-                  value={formData.title}
-                  onChange={handleInputChange}
-                  placeholder="e.g., Coffee Table Inspiration"
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="url">URL *</label>
-                <input
-                  type="text"
-                  id="url"
-                  name="url"
-                  value={formData.url}
-                  onChange={handleInputChange}
-                  placeholder="https://example.com or example.com"
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="sourceType">Source Type</label>
-                <select
-                  id="sourceType"
-                  name="sourceType"
-                  value={formData.sourceType}
-                  onChange={handleInputChange}
-                >
-                  {sourceTypes.map(type => (
-                    <option key={type.value} value={type.value}>
-                      {type.icon} {type.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="description">Description (Optional)</label>
-                <textarea
-                  id="description"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleInputChange}
-                  placeholder="Add notes about this reference..."
-                  rows="3"
-                />
-              </div>
-
-              <div className="form-actions">
-                <button type="button" onClick={handleCancel} className="cancel-button">
-                  Cancel
-                </button>
-                <button type="submit" className="submit-button" disabled={isSubmitting}>
-                  {isSubmitting ? 'Saving...' : (editingId ? 'Update' : 'Add')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {formModal}
     </div>
   )
 }
 
 export default ProjectReferences
-

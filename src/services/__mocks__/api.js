@@ -63,6 +63,7 @@ export default {
   updateProjectStatus: jest.fn().mockResolvedValue({}),
   addTask: jest.fn().mockResolvedValue({}),
   generateTasks: jest.fn().mockResolvedValue({ tasks: [] }),
+  getLinkPreview: jest.fn().mockResolvedValue(''),
   getTasks: jest.fn().mockResolvedValue([]),
   toggleTask: jest.fn().mockResolvedValue({}),
   addPicture: jest.fn().mockResolvedValue({}),

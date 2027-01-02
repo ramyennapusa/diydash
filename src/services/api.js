@@ -210,6 +210,12 @@ class Draft2DoneAPI {
     return this.request(`/admin/stats${refreshCosts ? '?refreshCosts=1' : ''}`)
   }
 
+  // Page title for a link, so the Links form can fill it in. Returns '' when the page can't be read.
+  async getLinkPreview(url) {
+    const res = await this.request(`/link-preview?url=${encodeURIComponent(url)}`)
+    return (res && typeof res.title === 'string') ? res.title : ''
+  }
+
   // Current user's profile (name, country, profile photo). Shared with the iPhone app.
   async getProfile() {
     const res = await this.request('/auth/account')
