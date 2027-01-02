@@ -388,7 +388,7 @@ export default function AdminDashboard() {
       {/* ---------- subscriptions ---------- */}
       <Section
         title="Draft2Done Pro"
-        subtitle={`App Store subscriptions. Revenue is estimated from our own records at $1.99/month and $14.99/year, minus Apple's ${commissionPct}%. Apple's Payments and Financial Reports in App Store Connect have the exact amounts.`}
+        subtitle={`App Store subscriptions. Revenue is estimated from our own records at $3.99/month and $19.99/year, minus Apple's ${commissionPct}%. Apple's Payments and Financial Reports in App Store Connect have the exact amounts.`}
       >
         <div className="admin-tiles">
           <Tile label="Active" value={num(prod.active)} note={`${num(prod.monthly)} monthly · ${num(prod.yearly)} yearly`} />
